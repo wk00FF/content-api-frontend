@@ -1,0 +1,110 @@
+import axios, { type AxiosInstance, type InternalAxiosRequestConfig } from 'axios'
+import { getAccessToken, getRefreshToken, clearTokens, setTokens } from '@/lib/tokens'
+
+const AUTH_ENDPOINTS = ['/auth/login', '/auth/refresh', '/auth/register']
+
+const baseURL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000/api/v1'
+
+export const apiClient: AxiosInstance = axios.create({
+  baseURL,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+})
+
+// Инстанс без интерцепторов для auth-запросов (login, refresh) — защита от рекурсии
+export const authClient: AxiosInstance = axios.create({
+  baseURL,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+})
+
+let isRefreshing = false
+let refreshPromise: Promise<string | null> | null = null
+
+// Request interceptor: добавляем Bearer токен
+apiClient.interceptors.request.use(
+  (config: InternalAxiosRequestConfig) => {
+    const token = getAccessToken()
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`
+    }
+    return config
+  },
+  (error) => Promise.reject(error),
+)
+
+// Response interceptor: обработка 401 с автоматическим refresh
+apiClient.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean }
+
+    // Не повторяем refresh для auth-эндпоинтов
+    const isAuthUrl = AUTH_ENDPOINTS.some((p) => originalRequest.url?.startsWith(p))
+    if (isAuthUrl) {
+      return Promise.reject(error)
+    }
+
+    // Защита от бесконечного цикла
+    if (originalRequest._retry) {
+      return Promise.reject(error)
+    }
+
+    if (error.response?.status === 401) {
+      // Если refresh уже идёт — дождаться и повторить
+      if (isRefreshing && refreshPromise) {
+        return refreshPromise.then((newToken) => {
+          if (newToken) {
+            originalRequest.headers.Authorization = `Bearer ${newToken}`
+            return apiClient(originalRequest)
+          }
+          return Promise.reject(error)
+        })
+      }
+
+      originalRequest._retry = true
+
+      const refreshToken = getRefreshToken()
+      if (!refreshToken) {
+        clearTokens()
+        window.dispatchEvent(new CustomEvent('auth:logout'))
+        return Promise.reject(error)
+      }
+
+      isRefreshing = true
+      refreshPromise = (async () => {
+        try {
+          const { data } = await authClient.post<{ access_token: string; refresh_token: string }>(
+            '/auth/refresh',
+            { refresh_token: refreshToken },
+          )
+          const { access_token, refresh_token } = data
+          setTokens({ access: access_token, refresh: refresh_token })
+          originalRequest.headers.Authorization = `Bearer ${access_token}`
+          return access_token
+        } catch {
+          clearTokens()
+          window.dispatchEvent(new CustomEvent('auth:logout'))
+          return null
+        } finally {
+          isRefreshing = false
+          refreshPromise = null
+        }
+      })()
+
+      return refreshPromise.then((newToken) => {
+        if (newToken) {
+          originalRequest.headers.Authorization = `Bearer ${newToken}`
+          return apiClient(originalRequest)
+        }
+        return Promise.reject(error)
+      })
+    }
+
+    return Promise.reject(error)
+  },
+)
+
+export default apiClient

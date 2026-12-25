@@ -1,7 +1,7 @@
 import { useAuthStore } from '@/store/auth'
 
 export function useAuth() {
-  const { user, token, isAuthenticated, setAuth, logout } = useAuthStore()
+  const { user, token, isAuthenticated, setAuth, logout, init } = useAuthStore()
 
   return {
     user,
@@ -9,5 +9,6 @@ export function useAuth() {
     isAuthenticated,
     setAuth,
     logout,
+    init,
   }
 }

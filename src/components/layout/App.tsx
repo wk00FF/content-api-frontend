@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { Toaster } from '@/components/ui/sonner'
@@ -5,10 +6,15 @@ import { Header } from './Header'
 import { Home } from '@/pages/Home'
 import { Login } from '@/pages/Login'
 import { Register } from '@/pages/Register'
+import { useAuthStore } from '@/store/auth'
 
 const queryClient = new QueryClient()
 
 export function App() {
+  useEffect(() => {
+    useAuthStore.getState().init()
+  }, [])
+
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
