@@ -1,22 +1,77 @@
-import { Link } from 'react-router-dom'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { toast } from 'sonner'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
+import { login, getMe } from '@/api/auth'
+import { useAuthStore } from '@/store/auth'
+import { setTokens } from '@/lib/tokens'
+import { getApiErrorMessage } from '@/lib/errors'
 
 export function Login() {
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [loading, setLoading] = useState(false)
+  const navigate = useNavigate()
+  const setAuth = useAuthStore((state) => state.setAuth)
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    setLoading(true)
+
+    try {
+      const tokenResponse = await login({ email, password })
+      setTokens({
+        access: tokenResponse.access_token,
+        refresh: tokenResponse.refresh_token,
+      })
+      const user = await getMe()
+      setAuth(user, {
+        access: tokenResponse.access_token,
+        refresh: tokenResponse.refresh_token,
+      })
+      navigate('/')
+      toast.success('Вход выполнен')
+    } catch (error: unknown) {
+      toast.error(getApiErrorMessage(error, 'Ошибка входа'))
+    } finally {
+      setLoading(false)
+    }
+  }
+
   return (
-    <div className="flex flex-col gap-4 p-6 max-w-sm mx-auto">
-      <h1 className="text-2xl font-bold">Вход</h1>
-      <form className="flex flex-col gap-3">
-        <Input type="email" placeholder="Email" />
-        <Input type="password" placeholder="Пароль" />
-        <Button type="submit">Войти</Button>
-      </form>
-      <p className="text-sm text-muted-foreground">
-        Нет аккаунта?{' '}
-        <Link to="/register" className="text-primary hover:underline">
-          Зарегистрироваться
-        </Link>
-      </p>
-    </div>
+    <Card className="w-full max-w-sm mx-auto">
+      <CardHeader className="text-center">
+        <CardTitle>Вход</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+          <Input
+            type="email"
+            placeholder="Email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
+          <Input
+            type="password"
+            placeholder="Пароль"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+          <Button type="submit" disabled={loading}>
+            {loading ? 'Вход...' : 'Войти'}
+          </Button>
+        </form>
+        <p className="text-sm text-muted-foreground text-center">
+          Нет аккаунта?{' '}
+          <Link to="/register" className="text-primary hover:underline">
+            Зарегистрироваться
+          </Link>
+        </p>
+      </CardContent>
+    </Card>
   )
 }
