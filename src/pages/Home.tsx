@@ -1,8 +1,12 @@
 import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useArticles } from '@/hooks/useArticles'
 import { ArticleCard } from '@/features/articles/ArticleCard'
 import { Button } from '@/components/ui/button'
 import type { ArticleListParams } from '@/types/article'
+import { useWsChannel } from '@/ws/useWs'
+import { applyArticleListEvent } from '@/ws/handlers'
+import type { WsMessage } from '@/ws/types'
 
 export function Home() {
   const [limit] = useState(10)
@@ -12,6 +16,10 @@ export function Home() {
 
   const params: ArticleListParams = { limit, offset, sort_by: sortBy, order }
   const { data, isLoading, isError, error } = useArticles(params)
+  const queryClient = useQueryClient()
+  useWsChannel('/ws/articles', (msg: WsMessage) => {
+    applyArticleListEvent(queryClient, msg)
+  })
 
   const total = data?.total ?? 0
   const items = data?.items ?? []

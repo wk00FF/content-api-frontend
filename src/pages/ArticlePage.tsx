@@ -1,5 +1,9 @@
 import { useParams, Link } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
 import { useArticle, useArticleComments } from '@/hooks/useArticle'
+import { useWsChannel } from '@/ws/useWs'
+import { applyArticleEvent, applyCommentEvent } from '@/ws/handlers'
+import type { WsMessage } from '@/ws/types'
 import { CommentItem } from '@/features/comments/CommentItem'
 import { CommentForm } from '@/features/comments/CommentForm'
 import { useAuth } from '@/hooks/useAuth'
@@ -18,6 +22,15 @@ export function ArticlePage() {
   const { data: comments, isLoading: commentsLoading, isError: commentsError, error: commentsErrorData } = useArticleComments(articleId)
   const { isAuthenticated } = useAuth()
   const articleLike = useArticleLike(articleId)
+  const queryClient = useQueryClient()
+  const validId = Number.isFinite(articleId)
+  useWsChannel(validId ? `/ws/article/${articleId}` : null, (msg: WsMessage) => {
+    if (msg.type.startsWith('article_') || (msg.type.startsWith('like_') && (msg.data as { target_type?: string })?.target_type === 'article')) {
+      applyArticleEvent(queryClient, articleId, msg)
+    } else {
+      applyCommentEvent(queryClient, articleId, msg)
+    }
+  })
 
   const isLoading = articleLoading || commentsLoading
   const isError = articleError || commentsError
