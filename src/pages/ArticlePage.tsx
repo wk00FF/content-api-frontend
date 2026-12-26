@@ -1,0 +1,113 @@
+import { useParams, Link } from 'react-router-dom'
+import { Heart } from 'lucide-react'
+import { useArticle } from '@/hooks/useArticle'
+import { useArticleComments } from '@/hooks/useArticle'
+import { CommentItem } from '@/features/comments/CommentItem'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { getApiErrorMessage } from '@/lib/errors'
+
+export function ArticlePage() {
+  const { id } = useParams<{ id: string }>()
+  const articleId = id ? Number(id) : NaN
+
+  const { data: article, isLoading: articleLoading, isError: articleError, error: articleErrorData } = useArticle(articleId)
+  const { data: comments, isLoading: commentsLoading, isError: commentsError, error: commentsErrorData } = useArticleComments(articleId)
+
+  const isLoading = articleLoading || commentsLoading
+  const isError = articleError || commentsError
+  const error = articleErrorData ?? commentsErrorData
+
+  if (isLoading) {
+    return <div className="p-6">Загрузка...</div>
+  }
+
+  if (isError) {
+    return (
+      <div className="p-6 text-destructive">
+        Ошибка загрузки: {getApiErrorMessage(error, 'неизвестная ошибка')}
+      </div>
+    )
+  }
+
+  if (!article) {
+    return <div className="p-6 text-destructive">Статья не найдена</div>
+  }
+
+  const formattedDate = new Date(article.created_at).toLocaleString('ru-RU', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+
+  return (
+    <div className="p-6 max-w-3xl mx-auto space-y-6">
+      <Button asChild>
+        <Link to="/">Назад к ленте</Link>
+      </Button>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{article.title}</CardTitle>
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <span>{article.user?.name ?? 'Автор неизвестен'}</span>
+            <span>•</span>
+            <span>{formattedDate}</span>
+            {article.category && (
+              <>
+                <span>•</span>
+                <span>{article.category.name}</span>
+              </>
+            )}
+          </div>
+          {article.tags.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-2">
+              {article.tags.map((tag) => (
+                <span
+                  key={tag.id}
+                  className="rounded border border-input bg-muted px-2 py-0.5 text-xs"
+                >
+                  {tag.name}
+                </span>
+              ))}
+            </div>
+          )}
+        </CardHeader>
+        <CardContent>
+          {article.content ? (
+            <div className="prose prose-sm max-w-none">
+              {article.content.split('\n\n').map((paragraph, idx) => (
+                <p key={idx} className="mb-2">
+                  {paragraph}
+                </p>
+              ))}
+            </div>
+          ) : (
+            <p className="text-muted-foreground">Контента нет</p>
+          )}
+        </CardContent>
+        <div className="mt-4 flex items-center gap-2 text-xs text-muted-foreground">
+          <Heart size={14} />
+          <span>{article.likes_count}</span>
+        </div>
+      </Card>
+
+      <section>
+        <h2 className="text-lg font-semibold mb-3">
+          Комментарии ({comments?.length ?? 0})
+        </h2>
+        {comments && comments.length > 0 ? (
+          <div className="space-y-2">
+            {comments.map((comment) => (
+              <CommentItem key={comment.id} comment={comment} />
+            ))}
+          </div>
+        ) : (
+          <p className="text-muted-foreground">Комментариев нет</p>
+        )}
+      </section>
+    </div>
+  )
+}

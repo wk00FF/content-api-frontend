@@ -6,6 +6,7 @@ import { Header } from './Header'
 import { Home } from '@/pages/Home'
 import { Login } from '@/pages/Login'
 import { Register } from '@/pages/Register'
+import { ArticlePage } from '@/pages/ArticlePage'
 import { useAuthStore } from '@/store/auth'
 
 const queryClient = new QueryClient()
@@ -21,6 +22,7 @@ export function App() {
         <Header />
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/articles/:id" element={<ArticlePage />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
         </Routes>
