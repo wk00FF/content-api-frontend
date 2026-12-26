@@ -3,9 +3,10 @@ import type { Comment } from '@/types/comment'
 
 interface CommentItemProps {
   comment: Comment
+  depth?: number
 }
 
-export function CommentItem({ comment }: CommentItemProps) {
+export function CommentItem({ comment, depth = 0 }: CommentItemProps) {
   const formattedDate = new Date(comment.created_at).toLocaleString('ru-RU', {
     day: '2-digit',
     month: '2-digit',
@@ -13,6 +14,9 @@ export function CommentItem({ comment }: CommentItemProps) {
     hour: '2-digit',
     minute: '2-digit',
   })
+
+  const replies = comment.replies ?? []
+  const hasReplies = replies.length > 0
 
   return (
     <div className="border-b border-input pb-4 last:border-b-0">
@@ -29,6 +33,13 @@ export function CommentItem({ comment }: CommentItemProps) {
         <Heart size={14} />
         <span>{comment.likes_count}</span>
       </div>
+      {hasReplies && (
+        <div className="ml-4 border-l pl-4">
+          {replies.map((reply) => (
+            <CommentItem key={reply.id} comment={reply} depth={depth >= 5 ? 5 : depth + 1} />
+          ))}
+        </div>
+      )}
     </div>
   )
 }

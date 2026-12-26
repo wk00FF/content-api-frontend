@@ -6,6 +6,7 @@ import { CommentItem } from '@/features/comments/CommentItem'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { getApiErrorMessage } from '@/lib/errors'
+import { countComments } from '@/lib/comments'
 
 export function ArticlePage() {
   const { id } = useParams<{ id: string }>()
@@ -96,7 +97,7 @@ export function ArticlePage() {
 
       <section>
         <h2 className="text-lg font-semibold mb-3">
-          Комментарии ({comments?.length ?? 0})
+          Комментарии ({comments ? countComments(comments) : 0})
         </h2>
         {comments && comments.length > 0 ? (
           <div className="space-y-2">
