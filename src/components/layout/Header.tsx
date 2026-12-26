@@ -1,5 +1,6 @@
 import { Link, useLocation } from 'react-router-dom'
-import { Sparkles } from 'lucide-react'
+import { Sparkles, Menu, X } from 'lucide-react'
+import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {
@@ -14,25 +15,26 @@ import { ThemeToggle } from '@/components/layout/ThemeToggle'
 export function Header() {
   const { user, isAuthenticated, logout } = useAuth()
   const location = useLocation()
+  const [mobileOpen, setMobileOpen] = useState(false)
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
-        <div className="flex items-center gap-6">
-          <Link to="/" className="flex items-center gap-2 text-lg font-bold">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+    <header className="sticky top-0 z-50 glass border-b border-border/50">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
+        <div className="flex items-center gap-8">
+          <Link to="/" className="flex items-center gap-2.5 text-lg font-bold">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl gradient-bg text-white shadow-lg shadow-primary/30">
               <Sparkles className="h-4 w-4" />
             </span>
-            <span>Content API</span>
+            <span className="gradient-text">Content API</span>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-6">
+          <nav className="hidden md:flex items-center gap-1">
             <Link
               to="/"
-              className={`text-sm transition-colors ${
+              className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
                 location.pathname === '/'
-                  ? 'text-foreground font-medium'
-                  : 'text-muted-foreground hover:text-foreground'
+                  ? 'bg-primary/10 text-primary'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-muted'
               }`}
             >
               Статьи
@@ -43,16 +45,18 @@ export function Header() {
         <div className="flex items-center gap-3">
           <ThemeToggle />
           {!isAuthenticated ? (
-            <>
+            <div className="hidden sm:flex items-center gap-2">
               <Link to="/login">
-                <Button variant="ghost" size="sm">
+                <Button variant="ghost" size="sm" className="rounded-lg">
                   Войти
                 </Button>
               </Link>
               <Link to="/register">
-                <Button size="sm">Регистрация</Button>
+                <Button size="sm" className="rounded-lg gradient-bg border-0 shadow-md shadow-primary/20">
+                  Регистрация
+                </Button>
               </Link>
-            </>
+            </div>
           ) : (
             <div className="flex items-center gap-2">
               <span className="hidden sm:block text-sm font-medium">
@@ -60,20 +64,59 @@ export function Header() {
               </span>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="sm" className="flex items-center gap-2">
-                    <Avatar className="h-8 w-8">
-                      <AvatarFallback>{user?.name?.[0]}</AvatarFallback>
+                  <Button variant="outline" size="sm" className="rounded-full p-0 h-9 w-9">
+                    <Avatar className="h-9 w-9">
+                      <AvatarFallback className="gradient-bg text-white text-xs">
+                        {user?.name?.[0]?.toUpperCase()}
+                      </AvatarFallback>
                     </Avatar>
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem onClick={logout}>Выйти</DropdownMenuItem>
+                <DropdownMenuContent align="end" className="rounded-xl">
+                  <DropdownMenuItem onClick={logout} className="rounded-lg">
+                    Выйти
+                  </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
           )}
+
+          <Button
+            variant="ghost"
+            size="sm"
+            className="md:hidden rounded-lg"
+            onClick={() => setMobileOpen(!mobileOpen)}
+          >
+            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </Button>
         </div>
       </div>
+
+      {mobileOpen && (
+        <div className="md:hidden border-t border-border/50 glass px-4 py-3 animate-slide-up">
+          <nav className="flex flex-col gap-1">
+            <Link
+              to="/"
+              onClick={() => setMobileOpen(false)}
+              className={`px-3 py-2 rounded-lg text-sm font-medium ${
+                location.pathname === '/' ? 'bg-primary/10 text-primary' : 'text-muted-foreground'
+              }`}
+            >
+              Статьи
+            </Link>
+            {!isAuthenticated && (
+              <>
+                <Link to="/login" onClick={() => setMobileOpen(false)} className="px-3 py-2 rounded-lg text-sm text-muted-foreground">
+                  Войти
+                </Link>
+                <Link to="/register" onClick={() => setMobileOpen(false)} className="px-3 py-2 rounded-lg text-sm text-primary font-medium">
+                  Регистрация
+                </Link>
+              </>
+            )}
+          </nav>
+        </div>
+      )}
     </header>
   )
 }

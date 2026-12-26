@@ -13,7 +13,7 @@ import { getApiErrorMessage } from '@/lib/errors'
 import { countComments } from '@/lib/comments'
 import { LikeButton } from '@/features/articles/LikeButton'
 import { useArticleLike } from '@/hooks/useLike'
-import { ArrowLeft, MessageCircle, AlertCircle, FileX } from 'lucide-react'
+import { ArrowLeft, MessageCircle, AlertCircle, FileX, Calendar, Tag } from 'lucide-react'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 
 export function ArticlePage() {
@@ -40,10 +40,10 @@ export function ArticlePage() {
 
   if (isLoading) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-8 space-y-8">
-        <Skeleton className="h-9 w-32" />
+      <div className="container-page py-8 space-y-8 animate-fade-in">
+        <Skeleton className="h-9 w-32 rounded-xl" />
         <div className="space-y-3">
-          <Skeleton className="h-6 w-24" />
+          <Skeleton className="h-6 w-24 rounded-full" />
           <Skeleton className="h-10 w-3/4" />
           <Skeleton className="h-4 w-1/2" />
         </div>
@@ -58,7 +58,7 @@ export function ArticlePage() {
 
   if (isError) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-8 flex flex-col items-center justify-center text-center">
+      <div className="container-page py-8 flex flex-col items-center justify-center text-center">
         <AlertCircle className="h-12 w-12 text-destructive mb-4" />
         <p className="text-destructive">{getApiErrorMessage(error, 'Ошибка загрузки')}</p>
       </div>
@@ -67,7 +67,7 @@ export function ArticlePage() {
 
   if (!article) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-8 flex flex-col items-center justify-center text-center">
+      <div className="container-page py-8 flex flex-col items-center justify-center text-center">
         <FileX className="h-12 w-12 text-muted-foreground mb-4" />
         <p className="text-muted-foreground">Статья не найдена</p>
       </div>
@@ -76,15 +76,15 @@ export function ArticlePage() {
 
   const formattedDate = new Date(article.created_at).toLocaleString('ru-RU', {
     day: '2-digit',
-    month: '2-digit',
+    month: 'long',
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
   })
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8 space-y-8">
-      <Button variant="ghost" size="sm" asChild className="text-muted-foreground hover:text-foreground">
+    <div className="container-page py-8 space-y-8 animate-fade-in">
+      <Button variant="ghost" size="sm" asChild className="rounded-xl text-muted-foreground hover:text-foreground">
         <Link to="/">
           <ArrowLeft className="mr-2 h-4 w-4" />
           Назад к ленте
@@ -92,30 +92,37 @@ export function ArticlePage() {
       </Button>
 
       <article className="space-y-6">
-        <div className="space-y-3">
-          <div className="flex items-center gap-2">
+        <div className="space-y-4">
+          <div className="flex items-center gap-2 flex-wrap">
             {article.category && (
-              <span className="rounded-full bg-accent px-2 py-0.5 text-xs text-accent-foreground">
+              <span className="inline-flex items-center gap-1 rounded-full bg-accent px-2.5 py-0.5 text-xs font-medium text-accent-foreground">
+                <Tag className="h-3 w-3" />
                 {article.category.name}
               </span>
             )}
-            <span className="text-xs text-muted-foreground">{formattedDate}</span>
+            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+              <Calendar className="h-3 w-3" />
+              {formattedDate}
+            </span>
           </div>
-          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight leading-tight">
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight leading-tight gradient-text">
             {article.title}
           </h1>
-          <div className="flex items-center gap-2">
-            <Avatar className="h-8 w-8">
-              <AvatarFallback className="bg-primary/10 text-primary text-xs">
-                {article.user?.name?.[0] ?? '?'}
+          <div className="flex items-center gap-3">
+            <Avatar className="h-10 w-10 ring-2 ring-primary/20">
+              <AvatarFallback className="gradient-bg text-white text-sm font-medium">
+                {article.user?.name?.[0]?.toUpperCase() ?? '?'}
               </AvatarFallback>
             </Avatar>
-            <span className="font-medium text-sm">{article.user?.name ?? 'Автор неизвестен'}</span>
+            <div>
+              <p className="font-medium text-sm">{article.user?.name ?? 'Автор неизвестен'}</p>
+              <p className="text-xs text-muted-foreground">Автор</p>
+            </div>
           </div>
         </div>
 
         {article.content ? (
-          <div className="text-base sm:text-lg leading-relaxed space-y-4">
+          <div className="text-base sm:text-lg leading-relaxed space-y-4 text-foreground/90">
             {article.content.split('\n\n').map((paragraph, idx) => (
               <p key={idx}>{paragraph}</p>
             ))}
@@ -131,20 +138,20 @@ export function ArticlePage() {
                 key={tag.id}
                 className="rounded-full bg-secondary px-2.5 py-0.5 text-xs text-secondary-foreground"
               >
-                {tag.name}
+                #{tag.name}
               </span>
             ))}
           </div>
         )}
 
-        <div className="flex items-center gap-3 border-t border-border pt-4 mt-6">
+        <div className="flex items-center gap-4 rounded-2xl border border-border/60 bg-card p-4">
           <LikeButton
             likesCount={article.likes_count}
             isLiked={article.is_liked}
             onToggle={() => articleLike.mutate(article.is_liked)}
             disabled={articleLike.isPending}
           />
-          <span className="flex items-center gap-1 text-sm text-muted-foreground">
+          <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
             <MessageCircle className="h-4 w-4" />
             {comments ? countComments(comments) : 0}
           </span>
@@ -161,15 +168,15 @@ export function ArticlePage() {
         {isAuthenticated ? (
           <CommentForm articleId={articleId} />
         ) : (
-          <div className="rounded-lg bg-muted/50 p-4 text-center">
-            <p className="text-sm text-muted-foreground mb-2">Войдите, чтобы оставить комментарий</p>
-            <Button asChild size="sm">
+          <div className="rounded-2xl bg-muted/50 p-6 text-center border border-border/50">
+            <p className="text-sm text-muted-foreground mb-3">Войдите, чтобы оставить комментарий</p>
+            <Button asChild size="sm" className="rounded-xl gradient-bg border-0">
               <Link to="/login">Войти</Link>
             </Button>
           </div>
         )}
         {comments && comments.length > 0 ? (
-          <div className="space-y-4">
+          <div className="space-y-3">
             {comments.map((comment) => (
               <CommentItem key={comment.id} comment={comment} articleId={articleId} />
             ))}

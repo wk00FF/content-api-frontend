@@ -39,7 +39,7 @@ export function CommentForm({ articleId, parentId, onDone }: CommentFormProps) {
   if (!isAuthenticated) {
     return (
       <p className="text-sm text-muted-foreground">
-        <Link to="/login" className="text-primary hover:underline">
+        <Link to="/login" className="text-primary font-medium hover:underline">
           Войдите, чтобы комментировать
         </Link>
       </p>
@@ -48,7 +48,7 @@ export function CommentForm({ articleId, parentId, onDone }: CommentFormProps) {
 
   return (
     <form
-      className="space-y-2"
+      className="space-y-3 rounded-2xl border border-border/50 bg-card/60 p-4 backdrop-blur-sm"
       onSubmit={(e) => {
         e.preventDefault()
         if (!text.trim()) return
@@ -60,12 +60,14 @@ export function CommentForm({ articleId, parentId, onDone }: CommentFormProps) {
         onChange={(e) => setText(e.target.value)}
         placeholder="Написать комментарий..."
         disabled={mutation.isPending}
-        className="min-h-[80px] resize-y"
+        className="min-h-[90px] resize-y rounded-xl border-border/60 bg-background/50"
       />
-      <Button type="submit" size="sm" disabled={mutation.isPending || !text.trim()}>
-        <Send className="h-3.5 w-3.5 mr-1" />
-        {mutation.isPending ? 'Отправка...' : 'Отправить'}
-      </Button>
+      <div className="flex justify-end">
+        <Button type="submit" size="sm" className="rounded-xl gradient-bg border-0" disabled={mutation.isPending || !text.trim()}>
+          <Send className="h-3.5 w-3.5 mr-1" />
+          {mutation.isPending ? 'Отправка...' : 'Отправить'}
+        </Button>
+      </div>
     </form>
   )
 }

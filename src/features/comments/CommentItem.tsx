@@ -6,7 +6,7 @@ import type { Comment } from '@/types/comment'
 import { CommentForm } from './CommentForm'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
-import { Reply } from 'lucide-react'
+import { Reply, Calendar } from 'lucide-react'
 
 interface CommentItemProps {
   comment: Comment
@@ -22,8 +22,7 @@ export function CommentItem({ comment, depth = 0, articleId }: CommentItemProps)
 
   const formattedDate = new Date(comment.created_at).toLocaleString('ru-RU', {
     day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
+    month: 'short',
     hour: '2-digit',
     minute: '2-digit',
   })
@@ -32,22 +31,25 @@ export function CommentItem({ comment, depth = 0, articleId }: CommentItemProps)
   const hasReplies = replies.length > 0
 
   return (
-    <div className="space-y-2">
-      <div className="flex items-start gap-3">
-        <Avatar className="h-8 w-8 shrink-0">
-          <AvatarFallback className="bg-primary/10 text-primary text-xs">
-            {comment.user?.name?.[0] ?? '?'}
+    <div className="space-y-3">
+      <div className="flex items-start gap-3 rounded-2xl border border-border/50 bg-card/60 p-4 backdrop-blur-sm">
+        <Avatar className="h-9 w-9 shrink-0 ring-2 ring-primary/10">
+          <AvatarFallback className="gradient-bg text-white text-xs font-medium">
+            {comment.user?.name?.[0]?.toUpperCase() ?? '?'}
           </AvatarFallback>
         </Avatar>
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <span className="font-medium text-sm">
               {comment.user?.name ?? (comment.user_id ? `Пользователь #${comment.user_id}` : 'Аноним')}
             </span>
-            <span className="text-xs text-muted-foreground">{formattedDate}</span>
+            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+              <Calendar className="h-3 w-3" />
+              {formattedDate}
+            </span>
           </div>
-          <p className="mt-1 text-sm leading-relaxed">{comment.text}</p>
-          <div className="mt-2 flex items-center gap-2">
+          <p className="mt-2 text-sm leading-relaxed text-foreground/90">{comment.text}</p>
+          <div className="mt-3 flex items-center gap-2">
             <LikeButton
               likesCount={comment.likes_count}
               isLiked={comment.is_liked}
@@ -58,7 +60,7 @@ export function CommentItem({ comment, depth = 0, articleId }: CommentItemProps)
               <Button
                 variant="ghost"
                 size="sm"
-                className="text-muted-foreground hover:text-foreground"
+                className="rounded-lg text-muted-foreground hover:text-foreground"
                 onClick={() => setReplyOpen((v) => !v)}
               >
                 <Reply className="h-3.5 w-3.5 mr-1" />
@@ -67,7 +69,7 @@ export function CommentItem({ comment, depth = 0, articleId }: CommentItemProps)
             )}
           </div>
           {replyOpen && (
-            <div className="mt-2">
+            <div className="mt-3">
               <CommentForm
                 articleId={articleId ?? comment.article_id}
                 parentId={comment.id}
@@ -78,7 +80,7 @@ export function CommentItem({ comment, depth = 0, articleId }: CommentItemProps)
         </div>
       </div>
       {hasReplies && (
-        <div className="ml-4 sm:ml-6 border-l-2 border-border pl-4 space-y-3">
+        <div className="ml-4 sm:ml-8 border-l-2 border-primary/20 pl-4 space-y-3">
           {replies.map((reply) => (
             <CommentItem
               key={reply.id}

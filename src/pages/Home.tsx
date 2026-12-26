@@ -9,7 +9,7 @@ import { useWsChannel } from '@/ws/useWs'
 import { applyArticleListEvent } from '@/ws/handlers'
 import type { WsMessage } from '@/ws/types'
 import { getApiErrorMessage } from '@/lib/errors'
-import { ArrowUpDown, ChevronLeft, ChevronRight, FileText, AlertCircle } from 'lucide-react'
+import { ArrowUpDown, ChevronLeft, ChevronRight, FileText, AlertCircle, Sparkles } from 'lucide-react'
 
 export function Home() {
   const [limit] = useState(10)
@@ -37,17 +37,28 @@ export function Home() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8 space-y-8">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Лента статей</h1>
-        <p className="text-muted-foreground">Последние публикации сообщества</p>
-      </div>
+    <div className="container-page py-10 space-y-10 animate-fade-in">
+      <section className="relative overflow-hidden rounded-3xl gradient-bg p-8 md:p-12 text-white shadow-2xl shadow-primary/30">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.25),transparent_60%)]" />
+        <div className="relative max-w-2xl">
+          <div className="inline-flex items-center gap-2 rounded-full bg-white/20 backdrop-blur px-3 py-1 text-xs font-medium mb-4">
+            <Sparkles className="h-3.5 w-3.5" />
+            Сообщество авторов
+          </div>
+          <h1 className="text-4xl md:text-5xl font-bold tracking-tight mb-3">
+            Лента статей
+          </h1>
+          <p className="text-white/80 text-lg">
+            Последние публикации сообщества — читайте, обсуждайте, ставьте лайки.
+          </p>
+        </div>
+      </section>
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center justify-between">
+        <div className="flex items-center gap-2 flex-wrap">
           <ArrowUpDown className="h-4 w-4 text-muted-foreground" />
           <select
-            className="rounded-md border border-border bg-background px-3 py-1.5 text-sm"
+            className="rounded-xl border border-border bg-card px-3 py-2 text-sm shadow-sm focus:ring-2 focus:ring-primary/30 outline-none"
             value={sortBy}
             onChange={(e) => handleSortChange(e.target.value as ArticleListParams['sort_by'])}
           >
@@ -55,21 +66,21 @@ export function Home() {
             <option value="updated_at">Дата обновления</option>
             <option value="title">Заголовок</option>
           </select>
+          <select
+            className="rounded-xl border border-border bg-card px-3 py-2 text-sm shadow-sm focus:ring-2 focus:ring-primary/30 outline-none"
+            value={order}
+            onChange={(e) => handleOrderChange(e.target.value as ArticleListParams['order'])}
+          >
+            <option value="desc">По убыванию</option>
+            <option value="asc">По возрастанию</option>
+          </select>
         </div>
-        <select
-          className="rounded-md border border-border bg-background px-3 py-1.5 text-sm"
-          value={order}
-          onChange={(e) => handleOrderChange(e.target.value as ArticleListParams['order'])}
-        >
-          <option value="desc">По убыванию</option>
-          <option value="asc">По возрастанию</option>
-        </select>
       </div>
 
       {isLoading && (
-        <div className="space-y-4">
+        <div className="grid gap-4 md:grid-cols-2">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="space-y-3 rounded-xl border border-border p-4">
+            <div key={i} className="space-y-3 rounded-2xl border border-border bg-card p-5">
               <Skeleton className="h-5 w-2/3" />
               <Skeleton className="h-4 w-1/3" />
               <Skeleton className="h-4 w-full" />
@@ -79,7 +90,7 @@ export function Home() {
         </div>
       )}
       {isError && (
-        <div className="flex items-center gap-2 text-destructive">
+        <div className="flex items-center gap-2 text-destructive bg-destructive/10 rounded-xl p-4">
           <AlertCircle className="h-5 w-5" />
           <span>{getApiErrorMessage(error, 'Ошибка загрузки')}</span>
         </div>
@@ -92,7 +103,7 @@ export function Home() {
         </div>
       )}
 
-      <div className="space-y-4">
+      <div className="grid gap-4 md:grid-cols-2 animate-slide-up">
         {items.map((article) => (
           <ArticleCard key={article.id} article={article} />
         ))}
@@ -103,6 +114,7 @@ export function Home() {
           <Button
             variant="outline"
             size="sm"
+            className="rounded-xl"
             disabled={offset === 0}
             onClick={() => setOffset(Math.max(0, offset - limit))}
           >
@@ -112,6 +124,7 @@ export function Home() {
           <Button
             variant="outline"
             size="sm"
+            className="rounded-xl"
             disabled={offset + limit >= total}
             onClick={() => setOffset(offset + limit)}
           >
