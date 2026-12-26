@@ -1,8 +1,9 @@
 import { useParams, Link } from 'react-router-dom'
 import { Heart } from 'lucide-react'
-import { useArticle } from '@/hooks/useArticle'
-import { useArticleComments } from '@/hooks/useArticle'
+import { useArticle, useArticleComments } from '@/hooks/useArticle'
 import { CommentItem } from '@/features/comments/CommentItem'
+import { CommentForm } from '@/features/comments/CommentForm'
+import { useAuth } from '@/hooks/useAuth'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { getApiErrorMessage } from '@/lib/errors'
@@ -14,6 +15,7 @@ export function ArticlePage() {
 
   const { data: article, isLoading: articleLoading, isError: articleError, error: articleErrorData } = useArticle(articleId)
   const { data: comments, isLoading: commentsLoading, isError: commentsError, error: commentsErrorData } = useArticleComments(articleId)
+  const { isAuthenticated } = useAuth()
 
   const isLoading = articleLoading || commentsLoading
   const isError = articleError || commentsError
@@ -63,7 +65,7 @@ export function ArticlePage() {
               </>
             )}
           </div>
-          {article.tags.length > 0 && (
+          {article.tags?.length > 0 && (
             <div className="mt-2 flex flex-wrap gap-2">
               {article.tags.map((tag) => (
                 <span
@@ -99,10 +101,19 @@ export function ArticlePage() {
         <h2 className="text-lg font-semibold mb-3">
           Комментарии ({comments ? countComments(comments) : 0})
         </h2>
+        {isAuthenticated ? (
+          <CommentForm articleId={articleId} />
+        ) : (
+          <p className="text-sm text-muted-foreground mb-3">
+            <Link to="/login" className="underline">
+              Войдите, чтобы оставить комментарий
+            </Link>
+          </p>
+        )}
         {comments && comments.length > 0 ? (
           <div className="space-y-2">
             {comments.map((comment) => (
-              <CommentItem key={comment.id} comment={comment} />
+              <CommentItem key={comment.id} comment={comment} articleId={articleId} />
             ))}
           </div>
         ) : (

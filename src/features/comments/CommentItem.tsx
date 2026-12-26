@@ -1,12 +1,19 @@
+import { useState } from 'react'
 import { Heart } from 'lucide-react'
+import { useAuth } from '@/hooks/useAuth'
 import type { Comment } from '@/types/comment'
+import { CommentForm } from './CommentForm'
 
 interface CommentItemProps {
   comment: Comment
   depth?: number
+  articleId?: number
 }
 
-export function CommentItem({ comment, depth = 0 }: CommentItemProps) {
+export function CommentItem({ comment, depth = 0, articleId }: CommentItemProps) {
+  const { isAuthenticated } = useAuth()
+  const [replyOpen, setReplyOpen] = useState(false)
+
   const formattedDate = new Date(comment.created_at).toLocaleString('ru-RU', {
     day: '2-digit',
     month: '2-digit',
@@ -32,11 +39,34 @@ export function CommentItem({ comment, depth = 0 }: CommentItemProps) {
       <div className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
         <Heart size={14} />
         <span>{comment.likes_count}</span>
+        {isAuthenticated && (
+          <button
+            type="button"
+            className="ml-2 underline"
+            onClick={() => setReplyOpen((v) => !v)}
+          >
+            Ответить
+          </button>
+        )}
       </div>
+      {replyOpen && (
+        <div className="mt-2">
+          <CommentForm
+            articleId={articleId ?? comment.article_id}
+            parentId={comment.id}
+            onDone={() => setReplyOpen(false)}
+          />
+        </div>
+      )}
       {hasReplies && (
         <div className="ml-4 border-l pl-4">
           {replies.map((reply) => (
-            <CommentItem key={reply.id} comment={reply} depth={depth >= 5 ? 5 : depth + 1} />
+            <CommentItem
+              key={reply.id}
+              comment={reply}
+              depth={depth >= 5 ? 5 : depth + 1}
+              articleId={articleId ?? comment.article_id}
+            />
           ))}
         </div>
       )}

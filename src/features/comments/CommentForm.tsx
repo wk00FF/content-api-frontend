@@ -1,0 +1,68 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
+import { useAuth } from '@/hooks/useAuth'
+import { createComment, replyToComment } from '@/api/comments'
+import { getApiErrorMessage } from '@/lib/errors'
+import { Button } from '@/components/ui/button'
+
+interface CommentFormProps {
+  articleId: number
+  parentId?: number
+  onDone?: () => void
+}
+
+export function CommentForm({ articleId, parentId, onDone }: CommentFormProps) {
+  const { isAuthenticated } = useAuth()
+  const queryClient = useQueryClient()
+  const [text, setText] = useState('')
+
+  const mutation = useMutation({
+    mutationFn: () =>
+      parentId
+        ? replyToComment(parentId, { text })
+        : createComment({ text, article_id: articleId }),
+    onSuccess: () => {
+      setText('')
+      toast.success('Комментарий добавлен')
+      queryClient.invalidateQueries({ queryKey: ['article-comments', articleId] })
+      onDone?.()
+    },
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error, 'Ошибка отправки комментария'))
+    },
+  })
+
+  if (!isAuthenticated) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        <Link to="/login" className="underline">
+          Войдите, чтобы комментировать
+        </Link>
+      </p>
+    )
+  }
+
+  return (
+    <form
+      className="space-y-2"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (!text.trim()) return
+        mutation.mutate()
+      }}
+    >
+      <textarea
+        value={text}
+        onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setText(e.target.value)}
+        placeholder="Написать комментарий..."
+        disabled={mutation.isPending}
+        className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+      />
+      <Button type="submit" disabled={mutation.isPending || !text.trim()}>
+        {mutation.isPending ? 'Отправка...' : 'Отправить'}
+      </Button>
+    </form>
+  )
+}
