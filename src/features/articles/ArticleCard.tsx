@@ -1,9 +1,11 @@
 import { Link } from 'react-router-dom'
-import { Heart } from 'lucide-react'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
+import { LikeButton } from './LikeButton'
+import { useArticleLike } from '@/hooks/useLike'
 import type { Article } from '@/types/article'
 
 export function ArticleCard({ article }: { article: Article }) {
+  const like = useArticleLike(article.id)
   const date = new Date(article.created_at).toLocaleDateString('ru-RU', {
     day: 'numeric',
     month: 'long',
@@ -40,10 +42,12 @@ export function ArticleCard({ article }: { article: Article }) {
             ))}
           </div>
         )}
-        <div className="flex items-center gap-1 text-sm text-muted-foreground">
-          <Heart className="h-4 w-4" />
-          {article.likes_count}
-        </div>
+        <LikeButton
+          likesCount={article.likes_count}
+          isLiked={article.is_liked}
+          onToggle={() => like.mutate(article.is_liked)}
+          disabled={like.isPending}
+        />
       </CardContent>
     </Card>
   )

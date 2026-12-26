@@ -1,5 +1,4 @@
 import { useParams, Link } from 'react-router-dom'
-import { Heart } from 'lucide-react'
 import { useArticle, useArticleComments } from '@/hooks/useArticle'
 import { CommentItem } from '@/features/comments/CommentItem'
 import { CommentForm } from '@/features/comments/CommentForm'
@@ -8,6 +7,8 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { getApiErrorMessage } from '@/lib/errors'
 import { countComments } from '@/lib/comments'
+import { LikeButton } from '@/features/articles/LikeButton'
+import { useArticleLike } from '@/hooks/useLike'
 
 export function ArticlePage() {
   const { id } = useParams<{ id: string }>()
@@ -16,6 +17,7 @@ export function ArticlePage() {
   const { data: article, isLoading: articleLoading, isError: articleError, error: articleErrorData } = useArticle(articleId)
   const { data: comments, isLoading: commentsLoading, isError: commentsError, error: commentsErrorData } = useArticleComments(articleId)
   const { isAuthenticated } = useAuth()
+  const articleLike = useArticleLike(articleId)
 
   const isLoading = articleLoading || commentsLoading
   const isError = articleError || commentsError
@@ -92,8 +94,12 @@ export function ArticlePage() {
           )}
         </CardContent>
         <div className="mt-4 flex items-center gap-2 text-xs text-muted-foreground">
-          <Heart size={14} />
-          <span>{article.likes_count}</span>
+          <LikeButton
+            likesCount={article.likes_count}
+            isLiked={article.is_liked}
+            onToggle={() => articleLike.mutate(article.is_liked)}
+            disabled={articleLike.isPending}
+          />
         </div>
       </Card>
 

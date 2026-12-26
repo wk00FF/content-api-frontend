@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { Heart } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
+import { LikeButton } from '@/features/articles/LikeButton'
+import { useCommentLike } from '@/hooks/useLike'
 import type { Comment } from '@/types/comment'
 import { CommentForm } from './CommentForm'
 
@@ -13,6 +14,8 @@ interface CommentItemProps {
 export function CommentItem({ comment, depth = 0, articleId }: CommentItemProps) {
   const { isAuthenticated } = useAuth()
   const [replyOpen, setReplyOpen] = useState(false)
+  const resolvedArticleId = articleId ?? comment.article_id
+  const like = useCommentLike(resolvedArticleId, comment.id)
 
   const formattedDate = new Date(comment.created_at).toLocaleString('ru-RU', {
     day: '2-digit',
@@ -37,8 +40,12 @@ export function CommentItem({ comment, depth = 0, articleId }: CommentItemProps)
       </div>
       <p className="mt-1 text-sm">{comment.text}</p>
       <div className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
-        <Heart size={14} />
-        <span>{comment.likes_count}</span>
+        <LikeButton
+          likesCount={comment.likes_count}
+          isLiked={comment.is_liked}
+          onToggle={() => like.mutate(comment.is_liked)}
+          disabled={like.isPending}
+        />
         {isAuthenticated && (
           <button
             type="button"
