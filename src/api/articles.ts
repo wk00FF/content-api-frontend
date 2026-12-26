@@ -1,5 +1,5 @@
 import { apiClient } from './client'
-import type { Article, ArticleCreate, ArticleListParams } from '@/types/article'
+import type { Article, ArticleCreate, ArticleListParams, Category } from '@/types/article'
 import type { Comment } from '@/types/comment'
 import type { Page, LikeResponse } from '@/types/pagination'
 
@@ -61,5 +61,10 @@ export async function unlikeArticle(id: number): Promise<LikeResponse> {
 
 export async function getArticleComments(id: number): Promise<Comment[]> {
   const { data } = await apiClient.get<Comment[]>(`/articles/${id}/comments`)
+  return data
+}
+
+export async function listCategories(): Promise<Category[]> {
+  const { data } = await apiClient.get<Category[]>('/categories/')
   return data
 }
