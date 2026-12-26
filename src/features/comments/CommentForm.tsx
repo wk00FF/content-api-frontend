@@ -6,6 +6,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { createComment, replyToComment } from '@/api/comments'
 import { getApiErrorMessage } from '@/lib/errors'
 import { Button } from '@/components/ui/button'
+import { Send } from 'lucide-react'
 
 interface CommentFormProps {
   articleId: number
@@ -37,7 +38,7 @@ export function CommentForm({ articleId, parentId, onDone }: CommentFormProps) {
   if (!isAuthenticated) {
     return (
       <p className="text-sm text-muted-foreground">
-        <Link to="/login" className="underline">
+        <Link to="/login" className="text-primary hover:underline">
           Войдите, чтобы комментировать
         </Link>
       </p>
@@ -58,9 +59,10 @@ export function CommentForm({ articleId, parentId, onDone }: CommentFormProps) {
         onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setText(e.target.value)}
         placeholder="Написать комментарий..."
         disabled={mutation.isPending}
-        className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+        className="w-full min-h-[80px] resize-y rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
       />
-      <Button type="submit" disabled={mutation.isPending || !text.trim()}>
+      <Button type="submit" size="sm" disabled={mutation.isPending || !text.trim()}>
+        <Send className="h-3.5 w-3.5 mr-1" />
         {mutation.isPending ? 'Отправка...' : 'Отправить'}
       </Button>
     </form>

@@ -8,6 +8,7 @@ import { login, getMe } from '@/api/auth'
 import { useAuthStore } from '@/store/auth'
 import { setTokens } from '@/lib/tokens'
 import { getApiErrorMessage } from '@/lib/errors'
+import { Sparkles } from 'lucide-react'
 
 export function Login() {
   const [email, setEmail] = useState('')
@@ -41,10 +42,15 @@ export function Login() {
   }
 
   return (
-    <div className="min-h-[60vh] flex items-center justify-center px-4">
-      <Card className="w-full max-w-sm">
-        <CardHeader className="text-center">
-          <CardTitle>Вход</CardTitle>
+    <div className="min-h-[calc(100vh-3.5rem)] flex items-center justify-center px-4 bg-gradient-to-br from-background via-background to-accent/20">
+      <Card className="w-full max-w-sm rounded-xl border-border shadow-lg p-6">
+        <CardHeader className="text-center space-y-2">
+          <div className="flex justify-center">
+            <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+              <Sparkles className="h-5 w-5" />
+            </span>
+          </div>
+          <CardTitle className="text-2xl font-bold">Вход</CardTitle>
           <p className="text-sm text-muted-foreground">Войдите в свой аккаунт</p>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
@@ -69,7 +75,7 @@ export function Login() {
                 required
               />
             </div>
-            <Button type="submit" disabled={loading}>
+            <Button type="submit" className="w-full" disabled={loading}>
               {loading ? 'Вход...' : 'Войти'}
             </Button>
           </form>
