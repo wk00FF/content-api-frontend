@@ -18,7 +18,7 @@ export function CommentItem({ comment }: CommentItemProps) {
     <div className="border-b border-input pb-4 last:border-b-0">
       <div className="flex items-start gap-2">
         <span className="text-xs text-muted-foreground">
-          Пользователь #{comment.user_id ?? '—'}
+          {comment.user?.name ?? (comment.user_id ? `Пользователь #${comment.user_id}` : 'Аноним')}
         </span>
         <span className="ml-auto text-xs text-muted-foreground">
           {formattedDate}
