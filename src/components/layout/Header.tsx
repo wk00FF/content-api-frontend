@@ -9,6 +9,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useAuth } from '@/hooks/useAuth'
+import { ThemeToggle } from '@/components/layout/ThemeToggle'
 
 export function Header() {
   const { user, isAuthenticated, logout } = useAuth()
@@ -39,6 +40,7 @@ export function Header() {
         </nav>
 
         <div className="flex items-center gap-3">
+          <ThemeToggle />
           {!isAuthenticated ? (
             <>
               <Link to="/login">
