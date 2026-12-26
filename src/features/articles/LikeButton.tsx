@@ -21,7 +21,7 @@ export function LikeButton({
       className="flex items-center gap-1 text-sm text-muted-foreground disabled:opacity-50 disabled:cursor-not-allowed"
     >
       <Heart
-        className={`h-4 w-4 ${isLiked ? 'text-destructive' : ''}`}
+        className={`h-4 w-4 transition-colors duration-200 ${isLiked ? 'text-destructive' : ''}`}
         fill={isLiked ? 'currentColor' : 'none'}
       />
       <span>{likesCount}</span>

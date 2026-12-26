@@ -1,4 +1,4 @@
-import { getAccessToken } from '../lib/tokens'
+import { getAccessToken } from '@/lib/tokens'
 import type { WsMessage } from './types'
 
 const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:'

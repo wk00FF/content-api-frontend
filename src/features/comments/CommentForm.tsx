@@ -6,6 +6,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { createComment, replyToComment } from '@/api/comments'
 import { getApiErrorMessage } from '@/lib/errors'
 import { Button } from '@/components/ui/button'
+import { Textarea } from '@/components/ui/textarea'
 import { Send } from 'lucide-react'
 
 interface CommentFormProps {
@@ -54,12 +55,12 @@ export function CommentForm({ articleId, parentId, onDone }: CommentFormProps) {
         mutation.mutate()
       }}
     >
-      <textarea
+      <Textarea
         value={text}
-        onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setText(e.target.value)}
+        onChange={(e) => setText(e.target.value)}
         placeholder="Написать комментарий..."
         disabled={mutation.isPending}
-        className="w-full min-h-[80px] resize-y rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        className="min-h-[80px] resize-y"
       />
       <Button type="submit" size="sm" disabled={mutation.isPending || !text.trim()}>
         <Send className="h-3.5 w-3.5 mr-1" />
