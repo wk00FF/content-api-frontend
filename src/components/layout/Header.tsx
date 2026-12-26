@@ -18,25 +18,27 @@ export function Header() {
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
-        <Link to="/" className="flex items-center gap-2 text-lg font-bold">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <Sparkles className="h-4 w-4" />
-          </span>
-          <span>Content API</span>
-        </Link>
-
-        <nav className="hidden md:flex items-center gap-6">
-          <Link
-            to="/"
-            className={`text-sm transition-colors ${
-              location.pathname === '/'
-                ? 'text-foreground font-medium'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            Статьи
+        <div className="flex items-center gap-6">
+          <Link to="/" className="flex items-center gap-2 text-lg font-bold">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+              <Sparkles className="h-4 w-4" />
+            </span>
+            <span>Content API</span>
           </Link>
-        </nav>
+
+          <nav className="hidden md:flex items-center gap-6">
+            <Link
+              to="/"
+              className={`text-sm transition-colors ${
+                location.pathname === '/'
+                  ? 'text-foreground font-medium'
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              Статьи
+            </Link>
+          </nav>
+        </div>
 
         <div className="flex items-center gap-3">
           <ThemeToggle />
