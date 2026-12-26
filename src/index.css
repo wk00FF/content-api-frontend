@@ -52,6 +52,14 @@
 
 @layer base {
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground font-sans antialiased;
+    min-height: 100vh;
+    scroll-behavior: smooth;
+  }
+}
+
+@layer utilities {
+  .container-page {
+    @apply mx-auto max-w-3xl px-4;
   }
 }

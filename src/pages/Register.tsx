@@ -62,50 +62,62 @@ export function Register() {
   }
 
   return (
-    <Card className="w-full max-w-sm mx-auto">
-      <CardHeader className="text-center">
-        <CardTitle>Регистрация</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-          <Input
-            type="text"
-            placeholder="Имя"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            required
-          />
-          <Input
-            type="email"
-            placeholder="Email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
-          {emailError && (
-            <span className="text-sm text-destructive">{emailError}</span>
-          )}
-          <Input
-            type="password"
-            placeholder="Пароль (мин. 8 символов)"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
-          {passwordError && (
-            <span className="text-sm text-destructive">{passwordError}</span>
-          )}
-          <Button type="submit" disabled={loading}>
-            {loading ? 'Регистрация...' : 'Зарегистрироваться'}
-          </Button>
-        </form>
-        <p className="text-sm text-muted-foreground text-center">
-          Уже есть аккаунт?{' '}
-          <Link to="/login" className="text-primary hover:underline">
-            Войти
-          </Link>
-        </p>
-      </CardContent>
-    </Card>
+    <div className="min-h-[60vh] flex items-center justify-center px-4">
+      <Card className="w-full max-w-sm">
+        <CardHeader className="text-center">
+          <CardTitle>Регистрация</CardTitle>
+          <p className="text-sm text-muted-foreground">Создайте новый аккаунт</p>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+            <div className="space-y-1">
+              <label className="text-sm font-medium">Имя</label>
+              <Input
+                type="text"
+                placeholder="Ваше имя"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="text-sm font-medium">Email</label>
+              <Input
+                type="email"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
+              {emailError && (
+                <span className="text-sm text-destructive">{emailError}</span>
+              )}
+            </div>
+            <div className="space-y-1">
+              <label className="text-sm font-medium">Пароль</label>
+              <Input
+                type="password"
+                placeholder="Мин. 8 символов"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+              {passwordError && (
+                <span className="text-sm text-destructive">{passwordError}</span>
+              )}
+            </div>
+            <Button type="submit" disabled={loading}>
+              {loading ? 'Регистрация...' : 'Зарегистрироваться'}
+            </Button>
+          </form>
+          <p className="text-sm text-muted-foreground text-center">
+            Уже есть аккаунт?{' '}
+            <Link to="/login" className="text-primary hover:underline">
+              Войти
+            </Link>
+          </p>
+        </CardContent>
+      </Card>
+    </div>
   )
 }

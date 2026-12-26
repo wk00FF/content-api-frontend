@@ -3,10 +3,12 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useArticles } from '@/hooks/useArticles'
 import { ArticleCard } from '@/features/articles/ArticleCard'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import type { ArticleListParams } from '@/types/article'
 import { useWsChannel } from '@/ws/useWs'
 import { applyArticleListEvent } from '@/ws/handlers'
 import type { WsMessage } from '@/ws/types'
+import { getApiErrorMessage } from '@/lib/errors'
 
 export function Home() {
   const [limit] = useState(10)
@@ -34,14 +36,19 @@ export function Home() {
   }
 
   return (
-    <div className="space-y-6 p-6">
-      <h1 className="text-2xl font-bold">Лента статей</h1>
+    <div className="container-page py-6 space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold">Лента статей</h1>
+        <p className="text-sm text-muted-foreground">
+          Последние публикации сообщества
+        </p>
+      </div>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <label className="text-sm">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <label className="text-sm flex flex-col sm:flex-row sm:items-center gap-1">
           Сортировка:
           <select
-            className="ml-2 rounded border border-input bg-background px-2 py-1"
+            className="rounded border border-border bg-background px-2 py-1"
             value={sortBy}
             onChange={(e) => handleSortChange(e.target.value as ArticleListParams['sort_by'])}
           >
@@ -50,10 +57,10 @@ export function Home() {
             <option value="title">Заголовок</option>
           </select>
         </label>
-        <label className="text-sm">
+        <label className="text-sm flex flex-col sm:flex-row sm:items-center gap-1">
           Порядок:
           <select
-            className="ml-2 rounded border border-input bg-background px-2 py-1"
+            className="rounded border border-border bg-background px-2 py-1"
             value={order}
             onChange={(e) => handleOrderChange(e.target.value as ArticleListParams['order'])}
           >
@@ -63,13 +70,28 @@ export function Home() {
         </label>
       </div>
 
-      {isLoading && <div>Загрузка...</div>}
-      {isError && (
-        <div className="text-destructive">
-          Ошибка загрузки: {error instanceof Error ? error.message : 'неизвестная ошибка'}
+      {isLoading && (
+        <div className="space-y-4">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="space-y-3 rounded-lg border border-border p-4">
+              <Skeleton className="h-5 w-2/3" />
+              <Skeleton className="h-4 w-1/3" />
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-4/5" />
+            </div>
+          ))}
         </div>
       )}
-      {!isLoading && !isError && items.length === 0 && <div>Статей нет</div>}
+      {isError && (
+        <div className="text-destructive">
+          {getApiErrorMessage(error, 'Ошибка загрузки')}
+        </div>
+      )}
+      {!isLoading && !isError && items.length === 0 && (
+        <div className="py-12 text-center text-muted-foreground">
+          Статей пока нет
+        </div>
+      )}
 
       <div className="space-y-4">
         {items.map((article) => (
@@ -78,7 +100,7 @@ export function Home() {
       </div>
 
       {!isLoading && !isError && total > 0 && (
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <Button
             variant="outline"
             disabled={offset === 0}

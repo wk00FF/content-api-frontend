@@ -29,9 +29,9 @@ export function CommentItem({ comment, depth = 0, articleId }: CommentItemProps)
   const hasReplies = replies.length > 0
 
   return (
-    <div className="border-b border-input pb-4 last:border-b-0">
+    <div className="border-b border-border pb-4 last:border-b-0">
       <div className="flex items-start gap-2">
-        <span className="text-xs text-muted-foreground">
+        <span className="font-medium text-sm">
           {comment.user?.name ?? (comment.user_id ? `Пользователь #${comment.user_id}` : 'Аноним')}
         </span>
         <span className="ml-auto text-xs text-muted-foreground">
@@ -39,7 +39,7 @@ export function CommentItem({ comment, depth = 0, articleId }: CommentItemProps)
         </span>
       </div>
       <p className="mt-1 text-sm">{comment.text}</p>
-      <div className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
+      <div className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
         <LikeButton
           likesCount={comment.likes_count}
           isLiked={comment.is_liked}
@@ -49,7 +49,7 @@ export function CommentItem({ comment, depth = 0, articleId }: CommentItemProps)
         {isAuthenticated && (
           <button
             type="button"
-            className="ml-2 underline"
+            className="underline"
             onClick={() => setReplyOpen((v) => !v)}
           >
             Ответить

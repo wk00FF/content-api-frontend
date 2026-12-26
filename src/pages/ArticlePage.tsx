@@ -9,10 +9,12 @@ import { CommentForm } from '@/features/comments/CommentForm'
 import { useAuth } from '@/hooks/useAuth'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
 import { getApiErrorMessage } from '@/lib/errors'
 import { countComments } from '@/lib/comments'
 import { LikeButton } from '@/features/articles/LikeButton'
 import { useArticleLike } from '@/hooks/useLike'
+import { ArrowLeft } from 'lucide-react'
 
 export function ArticlePage() {
   const { id } = useParams<{ id: string }>()
@@ -37,19 +39,39 @@ export function ArticlePage() {
   const error = articleErrorData ?? commentsErrorData
 
   if (isLoading) {
-    return <div className="p-6">Загрузка...</div>
+    return (
+      <div className="container-page py-6 space-y-6">
+        <Skeleton className="h-9 w-32" />
+        <Card>
+          <CardHeader>
+            <Skeleton className="h-8 w-3/4" />
+            <Skeleton className="h-4 w-1/2" />
+          </CardHeader>
+          <CardContent className="space-y-2">
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-2/3" />
+          </CardContent>
+        </Card>
+        <div className="space-y-3">
+          <Skeleton className="h-5 w-40" />
+          <Skeleton className="h-16 w-full" />
+          <Skeleton className="h-16 w-full" />
+        </div>
+      </div>
+    )
   }
 
   if (isError) {
     return (
-      <div className="p-6 text-destructive">
-        Ошибка загрузки: {getApiErrorMessage(error, 'неизвестная ошибка')}
+      <div className="container-page py-6 text-destructive">
+        {getApiErrorMessage(error, 'Ошибка загрузки')}
       </div>
     )
   }
 
   if (!article) {
-    return <div className="p-6 text-destructive">Статья не найдена</div>
+    return <div className="container-page py-6 text-destructive">Статья не найдена</div>
   }
 
   const formattedDate = new Date(article.created_at).toLocaleString('ru-RU', {
@@ -61,15 +83,18 @@ export function ArticlePage() {
   })
 
   return (
-    <div className="p-6 max-w-3xl mx-auto space-y-6">
-      <Button asChild>
-        <Link to="/">Назад к ленте</Link>
+    <div className="container-page py-6 space-y-6">
+      <Button variant="ghost" asChild>
+        <Link to="/">
+          <ArrowLeft className="mr-2 h-4 w-4" />
+          Назад к ленте
+        </Link>
       </Button>
 
       <Card>
         <CardHeader>
-          <CardTitle>{article.title}</CardTitle>
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <CardTitle className="text-3xl font-bold">{article.title}</CardTitle>
+          <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
             <span>{article.user?.name ?? 'Автор неизвестен'}</span>
             <span>•</span>
             <span>{formattedDate}</span>
@@ -85,7 +110,7 @@ export function ArticlePage() {
               {article.tags.map((tag) => (
                 <span
                   key={tag.id}
-                  className="rounded border border-input bg-muted px-2 py-0.5 text-xs"
+                  className="rounded-full border border-border bg-muted px-2 py-0.5 text-xs"
                 >
                   {tag.name}
                 </span>
@@ -95,35 +120,33 @@ export function ArticlePage() {
         </CardHeader>
         <CardContent>
           {article.content ? (
-            <div className="prose prose-sm max-w-none">
+            <div className="space-y-4 leading-relaxed">
               {article.content.split('\n\n').map((paragraph, idx) => (
-                <p key={idx} className="mb-2">
-                  {paragraph}
-                </p>
+                <p key={idx}>{paragraph}</p>
               ))}
             </div>
           ) : (
             <p className="text-muted-foreground">Контента нет</p>
           )}
+          <div className="mt-4">
+            <LikeButton
+              likesCount={article.likes_count}
+              isLiked={article.is_liked}
+              onToggle={() => articleLike.mutate(article.is_liked)}
+              disabled={articleLike.isPending}
+            />
+          </div>
         </CardContent>
-        <div className="mt-4 flex items-center gap-2 text-xs text-muted-foreground">
-          <LikeButton
-            likesCount={article.likes_count}
-            isLiked={article.is_liked}
-            onToggle={() => articleLike.mutate(article.is_liked)}
-            disabled={articleLike.isPending}
-          />
-        </div>
       </Card>
 
-      <section>
-        <h2 className="text-lg font-semibold mb-3">
+      <section className="space-y-4">
+        <h2 className="text-lg font-semibold">
           Комментарии ({comments ? countComments(comments) : 0})
         </h2>
         {isAuthenticated ? (
           <CommentForm articleId={articleId} />
         ) : (
-          <p className="text-sm text-muted-foreground mb-3">
+          <p className="text-sm text-muted-foreground">
             <Link to="/login" className="underline">
               Войдите, чтобы оставить комментарий
             </Link>
@@ -136,7 +159,9 @@ export function ArticlePage() {
             ))}
           </div>
         ) : (
-          <p className="text-muted-foreground">Комментариев нет</p>
+          <div className="py-6 text-center text-muted-foreground">
+            Комментариев пока нет
+          </div>
         )}
       </section>
     </div>

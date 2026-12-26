@@ -12,10 +12,15 @@ export function ArticleCard({ article }: { article: Article }) {
     year: 'numeric',
   })
 
+  const preview =
+    article.content && article.content.length > 150
+      ? article.content.slice(0, 150) + '…'
+      : article.content
+
   return (
-    <Card>
+    <Card className="transition-shadow hover:shadow-md">
       <CardHeader>
-        <CardTitle>
+        <CardTitle className="text-lg font-semibold">
           <Link to={`/articles/${article.id}`} className="hover:underline">
             {article.title}
           </Link>
@@ -23,7 +28,7 @@ export function ArticleCard({ article }: { article: Article }) {
         <div className="text-sm text-muted-foreground">
           {article.user?.name ?? 'Автор'} · {date}
           {article.category && (
-            <span className="ml-2 rounded bg-muted px-2 py-0.5 text-xs">
+            <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs">
               {article.category.name}
             </span>
           )}
@@ -41,6 +46,9 @@ export function ArticleCard({ article }: { article: Article }) {
               </span>
             ))}
           </div>
+        )}
+        {preview && (
+          <p className="mb-3 text-sm text-muted-foreground line-clamp-3">{preview}</p>
         )}
         <LikeButton
           likesCount={article.likes_count}

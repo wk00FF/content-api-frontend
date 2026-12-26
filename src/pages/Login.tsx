@@ -41,37 +41,46 @@ export function Login() {
   }
 
   return (
-    <Card className="w-full max-w-sm mx-auto">
-      <CardHeader className="text-center">
-        <CardTitle>Вход</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-          <Input
-            type="email"
-            placeholder="Email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
-          <Input
-            type="password"
-            placeholder="Пароль"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
-          <Button type="submit" disabled={loading}>
-            {loading ? 'Вход...' : 'Войти'}
-          </Button>
-        </form>
-        <p className="text-sm text-muted-foreground text-center">
-          Нет аккаунта?{' '}
-          <Link to="/register" className="text-primary hover:underline">
-            Зарегистрироваться
-          </Link>
-        </p>
-      </CardContent>
-    </Card>
+    <div className="min-h-[60vh] flex items-center justify-center px-4">
+      <Card className="w-full max-w-sm">
+        <CardHeader className="text-center">
+          <CardTitle>Вход</CardTitle>
+          <p className="text-sm text-muted-foreground">Войдите в свой аккаунт</p>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+            <div className="space-y-1">
+              <label className="text-sm font-medium">Email</label>
+              <Input
+                type="email"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="text-sm font-medium">Пароль</label>
+              <Input
+                type="password"
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+            </div>
+            <Button type="submit" disabled={loading}>
+              {loading ? 'Вход...' : 'Войти'}
+            </Button>
+          </form>
+          <p className="text-sm text-muted-foreground text-center">
+            Нет аккаунта?{' '}
+            <Link to="/register" className="text-primary hover:underline">
+              Зарегистрироваться
+            </Link>
+          </p>
+        </CardContent>
+      </Card>
+    </div>
   )
 }
