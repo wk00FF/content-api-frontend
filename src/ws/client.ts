@@ -1,7 +1,9 @@
 import { getAccessToken } from '../lib/tokens'
 import type { WsMessage } from './types'
 
-const WS_URL = (import.meta.env.VITE_WS_URL as string | undefined) ?? 'ws://localhost:8000'
+const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+const defaultWsUrl = `${proto}//${window.location.host}`
+const WS_URL = (import.meta.env.VITE_WS_URL as string | undefined) ?? defaultWsUrl
 const DEDUP_SIZE = 500
 const MAX_BACKOFF = 30000
 
