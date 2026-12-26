@@ -9,6 +9,7 @@ import { useWsChannel } from '@/ws/useWs'
 import { applyArticleListEvent } from '@/ws/handlers'
 import type { WsMessage } from '@/ws/types'
 import { getApiErrorMessage } from '@/lib/errors'
+import { ArrowUpDown, ChevronLeft, ChevronRight, FileText, AlertCircle } from 'lucide-react'
 
 export function Home() {
   const [limit] = useState(10)
@@ -36,19 +37,17 @@ export function Home() {
   }
 
   return (
-    <div className="container-page py-6 space-y-6">
+    <div className="mx-auto max-w-6xl px-4 py-8 space-y-8">
       <div>
-        <h1 className="text-2xl font-bold">Лента статей</h1>
-        <p className="text-sm text-muted-foreground">
-          Последние публикации сообщества
-        </p>
+        <h1 className="text-3xl font-bold tracking-tight">Лента статей</h1>
+        <p className="text-muted-foreground">Последние публикации сообщества</p>
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <label className="text-sm flex flex-col sm:flex-row sm:items-center gap-1">
-          Сортировка:
+        <div className="flex items-center gap-2">
+          <ArrowUpDown className="h-4 w-4 text-muted-foreground" />
           <select
-            className="rounded border border-border bg-background px-2 py-1"
+            className="rounded-md border border-border bg-background px-3 py-1.5 text-sm"
             value={sortBy}
             onChange={(e) => handleSortChange(e.target.value as ArticleListParams['sort_by'])}
           >
@@ -56,24 +55,21 @@ export function Home() {
             <option value="updated_at">Дата обновления</option>
             <option value="title">Заголовок</option>
           </select>
-        </label>
-        <label className="text-sm flex flex-col sm:flex-row sm:items-center gap-1">
-          Порядок:
-          <select
-            className="rounded border border-border bg-background px-2 py-1"
-            value={order}
-            onChange={(e) => handleOrderChange(e.target.value as ArticleListParams['order'])}
-          >
-            <option value="desc">По убыванию</option>
-            <option value="asc">По возрастанию</option>
-          </select>
-        </label>
+        </div>
+        <select
+          className="rounded-md border border-border bg-background px-3 py-1.5 text-sm"
+          value={order}
+          onChange={(e) => handleOrderChange(e.target.value as ArticleListParams['order'])}
+        >
+          <option value="desc">По убыванию</option>
+          <option value="asc">По возрастанию</option>
+        </select>
       </div>
 
       {isLoading && (
-        <div className="space-y-4">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="space-y-3 rounded-lg border border-border p-4">
+        <div className="grid gap-4 md:grid-cols-2">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="space-y-3 rounded-xl border border-border p-4">
               <Skeleton className="h-5 w-2/3" />
               <Skeleton className="h-4 w-1/3" />
               <Skeleton className="h-4 w-full" />
@@ -83,37 +79,44 @@ export function Home() {
         </div>
       )}
       {isError && (
-        <div className="text-destructive">
-          {getApiErrorMessage(error, 'Ошибка загрузки')}
+        <div className="flex items-center gap-2 text-destructive">
+          <AlertCircle className="h-5 w-5" />
+          <span>{getApiErrorMessage(error, 'Ошибка загрузки')}</span>
         </div>
       )}
       {!isLoading && !isError && items.length === 0 && (
-        <div className="py-12 text-center text-muted-foreground">
-          Статей пока нет
+        <div className="flex flex-col items-center justify-center py-16 text-center">
+          <FileText className="h-12 w-12 text-muted-foreground mb-4" />
+          <h2 className="text-lg font-semibold">Статей пока нет</h2>
+          <p className="text-sm text-muted-foreground">Здесь появятся публикации сообщества</p>
         </div>
       )}
 
-      <div className="space-y-4">
+      <div className="grid gap-4 md:grid-cols-2">
         {items.map((article) => (
           <ArticleCard key={article.id} article={article} />
         ))}
       </div>
 
       {!isLoading && !isError && total > 0 && (
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center justify-center gap-3">
           <Button
             variant="outline"
+            size="sm"
             disabled={offset === 0}
             onClick={() => setOffset(Math.max(0, offset - limit))}
           >
+            <ChevronLeft className="h-4 w-4" />
             Назад
           </Button>
           <Button
             variant="outline"
+            size="sm"
             disabled={offset + limit >= total}
             onClick={() => setOffset(offset + limit)}
           >
             Вперёд
+            <ChevronRight className="h-4 w-4" />
           </Button>
           <span className="text-sm text-muted-foreground">
             Показано {offset + 1}–{Math.min(offset + limit, total)} из {total}

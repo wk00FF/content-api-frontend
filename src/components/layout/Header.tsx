@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom'
-import { Home } from 'lucide-react'
+import { Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {
@@ -17,22 +17,21 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="flex h-12 items-center justify-between px-4">
-        <Link
-          to="/"
-          className="flex items-center gap-2 text-lg font-semibold"
-        >
-          <Home className="h-5 w-5" />
+      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
+        <Link to="/" className="flex items-center gap-2 text-lg font-bold">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+            <Sparkles className="h-4 w-4" />
+          </span>
           <span>Content API</span>
         </Link>
 
         <nav className="hidden md:flex items-center gap-6">
           <Link
             to="/"
-            className={`text-sm font-medium transition-colors ${
+            className={`text-sm transition-colors ${
               location.pathname === '/'
-                ? 'text-primary'
-                : 'text-muted-foreground hover:text-primary'
+                ? 'text-foreground font-medium'
+                : 'text-muted-foreground hover:text-foreground'
             }`}
           >
             Статьи
@@ -44,7 +43,7 @@ export function Header() {
           {!isAuthenticated ? (
             <>
               <Link to="/login">
-                <Button variant="outline" size="sm">
+                <Button variant="ghost" size="sm">
                   Войти
                 </Button>
               </Link>

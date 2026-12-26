@@ -20,12 +20,14 @@ export function App() {
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <Header />
+        <main className="min-h-[calc(100vh-3.5rem)]">
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/articles/:id" element={<ArticlePage />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
         </Routes>
+        </main>
         <Toaster />
       </BrowserRouter>
     </QueryClientProvider>
