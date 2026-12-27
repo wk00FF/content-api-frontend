@@ -37,6 +37,18 @@ export function Header() {
             >
               Статьи
             </Link>
+            {isAuthenticated && user?.is_superuser && (
+              <Link
+                to="/admin/categories"
+                className={`px-3 py-1.5 rounded-lg text-sm transition-all ${
+                  location.pathname.startsWith('/admin')
+                    ? 'text-foreground font-medium'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                Админка
+              </Link>
+            )}
           </nav>
         </div>
         <div className="flex items-center gap-3">

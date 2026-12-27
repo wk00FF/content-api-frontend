@@ -7,6 +7,11 @@ import { Home } from '@/pages/Home'
 import { Login } from '@/pages/Login'
 import { Register } from '@/pages/Register'
 import { ArticlePage } from '@/pages/ArticlePage'
+import { AdminRoute } from '@/components/layout/AdminRoute'
+import { CategoriesAdmin } from '@/pages/admin/CategoriesAdmin'
+import { TagsAdmin } from '@/pages/admin/TagsAdmin'
+import { UsersAdmin } from '@/pages/admin/UsersAdmin'
+
 import { useAuthStore } from '@/store/auth'
 
 const queryClient = new QueryClient()
@@ -26,6 +31,11 @@ export function App() {
           <Route path="/articles/:id" element={<ArticlePage />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
+          <Route element={<AdminRoute />}>
+            <Route path="/admin/categories" element={<CategoriesAdmin />} />
+            <Route path="/admin/tags" element={<TagsAdmin />} />
+            <Route path="/admin/users" element={<UsersAdmin />} />
+          </Route>
         </Routes>
         </main>
         <Toaster />
