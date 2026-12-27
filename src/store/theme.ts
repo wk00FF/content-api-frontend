@@ -8,20 +8,20 @@ type ThemeState = {
   initTheme: () => void
 }
 
-function applyTheme(theme: Theme) {
+function applyTheme() {
   document.documentElement.classList.remove('dark')
 }
 
-export const useThemeStore = create<ThemeState>((set, get) => ({
+export const useThemeStore = create<ThemeState>((set) => ({
   theme: 'light',
   setTheme: (theme) => {
     localStorage.setItem('theme', theme)
     set({ theme })
-    applyTheme(theme)
+    applyTheme()
   },
   initTheme: () => {
     const stored = (localStorage.getItem('theme') as Theme | null) ?? 'light'
     set({ theme: stored })
-    applyTheme(stored)
+    applyTheme()
   },
 }))

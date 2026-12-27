@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom'
-import { Sparkles, Menu, X } from 'lucide-react'
+import { Menu, X } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -17,22 +17,22 @@ export function Header() {
   const [mobileOpen, setMobileOpen] = useState(false)
 
   return (
-    <header className="sticky top-0 z-50 glass border-b border-border/50">
+    <header className="sticky top-0 z-50 border-b border-border/50 bg-background">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
         <div className="flex items-center gap-8">
           <Link to="/" className="flex items-center gap-2.5 text-lg font-bold">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-lg shadow-primary/30">
-              <Sparkles className="h-4 w-4" />
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+              <span className="text-sm font-bold">CA</span>
             </span>
-            <span className="text-foreground">Content API</span>
+            <span className="text-foreground font-bold">Content API</span>
           </Link>
           <nav className="hidden md:flex items-center gap-1">
             <Link
               to="/"
-              className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
+              className={`px-3 py-1.5 rounded-lg text-sm transition-all ${
                 location.pathname === '/'
-                  ? 'bg-primary/10 text-primary'
-                  : 'text-muted-foreground hover:text-foreground hover:bg-muted'
+                  ? 'text-foreground font-medium'
+                  : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               Статьи
@@ -48,7 +48,7 @@ export function Header() {
                 </Button>
               </Link>
               <Link to="/register">
-                <Button size="sm" className="rounded-lg gradient-bg border-0 shadow-md shadow-primary/20">
+                <Button size="sm" className="rounded-lg">
                   Регистрация
                 </Button>
               </Link>
@@ -62,7 +62,7 @@ export function Header() {
                 <DropdownMenuTrigger asChild>
                   <Button variant="outline" size="sm" className="rounded-full p-0 h-9 w-9">
                     <Avatar className="h-9 w-9">
-                      <AvatarFallback className="gradient-bg text-white text-xs">
+                      <AvatarFallback className="bg-primary/10 text-primary text-xs">
                         {user?.name?.[0]?.toUpperCase()}
                       </AvatarFallback>
                     </Avatar>
@@ -87,13 +87,13 @@ export function Header() {
         </div>
       </div>
       {mobileOpen && (
-        <div className="md:hidden border-t border-border/50 glass px-4 py-3 animate-slide-up">
+        <div className="md:hidden border-t border-border/50 px-4 py-3">
           <nav className="flex flex-col gap-1">
             <Link
               to="/"
               onClick={() => setMobileOpen(false)}
-              className={`px-3 py-2 rounded-lg text-sm font-medium ${
-                location.pathname === '/' ? 'bg-primary/10 text-primary' : 'text-muted-foreground'
+              className={`px-3 py-2 rounded-lg text-sm ${
+                location.pathname === '/' ? 'text-foreground font-medium' : 'text-muted-foreground'
               }`}
             >
               Статьи

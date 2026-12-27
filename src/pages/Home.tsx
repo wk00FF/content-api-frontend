@@ -15,7 +15,6 @@ import {
   ArrowUpDown,
   ChevronLeft,
   ChevronRight,
-  Check,
   FileText,
   AlertCircle,
 } from 'lucide-react'
@@ -60,7 +59,7 @@ export function Home() {
   }
 
   return (
-    <div className="container-page py-10 space-y-10 animate-fade-in">
+    <div className="container-page py-10 space-y-10">
       <h1 className="text-3xl font-bold mb-6">Лента статей</h1>
       <p className="text-muted-foreground mb-8">
         Последние публикации сообщества — читайте, обсуждайте, ставьте лайки.
@@ -68,38 +67,39 @@ export function Home() {
 
       <div className="flex flex-col lg:flex-row gap-6">
         {/* Левая колонка: категории статей */}
-        <aside className="lg:sticky lg:top-6 lg:w-80 flex-shrink-0">
-          <Card className="overflow-hidden">
-            <div className="border-b border-border bg-muted/50 p-5">
-              <h2 className="text-lg font-semibold">Категории</h2>
-              <p className="text-xs text-muted-foreground">Выберите раздел для фильтрации</p>
+        <aside className="lg:sticky lg:top-6 lg:w-64 flex-shrink-0">
+          <Card className="p-3">
+            <div className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-2 px-1">
+              Категории
             </div>
-            <div className="p-4 space-y-2">
-              <Button
-                variant={selectedCategoryId === null ? 'default' : 'outline'}
-                size="sm"
-                className="w-full text-left justify-between"
+            <div className="space-y-1">
+              <button
+                className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${
+                  selectedCategoryId === null
+                    ? 'bg-primary/10 text-primary font-medium'
+                    : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                }`}
                 onClick={() => handleCategoryChange(null)}
               >
                 Все категории
-                {selectedCategoryId === null && <Check className="h-4 w-4 ml-2" />}
-              </Button>
+              </button>
               {categoriesLoading ? (
                 Array.from({ length: 5 }).map((_, i) => (
-                  <Skeleton key={i} className="h-10 w-full rounded-lg" />
+                  <Skeleton key={i} className="h-9 w-full rounded-lg" />
                 ))
               ) : (
                 categories?.map((category: Category) => (
-                  <Button
+                  <button
                     key={category.id}
-                    variant={selectedCategoryId === category.id ? 'default' : 'outline'}
-                    size="sm"
-                    className="w-full text-left justify-between"
+                    className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${
+                      selectedCategoryId === category.id
+                        ? 'bg-primary/10 text-primary font-medium'
+                        : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                    }`}
                     onClick={() => handleCategoryChange(category.id)}
                   >
                     {category.name}
-                    {selectedCategoryId === category.id && <Check className="h-4 w-4 ml-2" />}
-                  </Button>
+                  </button>
                 ))
               )}
             </div>
@@ -131,7 +131,7 @@ export function Home() {
 
           <div className="space-y-6">
             {isLoading && (
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="space-y-4">
                 {Array.from({ length: 4 }).map((_, i) => (
                   <div key={i} className="space-y-3 rounded-2xl border border-border bg-card p-5">
                     <Skeleton className="h-5 w-2/3" />
@@ -160,7 +160,7 @@ export function Home() {
               </div>
             )}
             {!isLoading && !isError && items.length > 0 && (
-              <div className="grid gap-4 md:grid-cols-2 animate-slide-up">
+              <div className="space-y-4">
                 {items.map((article) => (
                   <ArticleCard key={article.id} article={article} />
                 ))}

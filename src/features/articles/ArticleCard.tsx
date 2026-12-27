@@ -4,7 +4,7 @@ import { LikeButton } from './LikeButton'
 import { useArticleLike } from '@/hooks/useLike'
 import type { Article } from '@/types/article'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
-import { MessageCircle, Calendar, Tag } from 'lucide-react'
+import { MessageCircle } from 'lucide-react'
 
 export function ArticleCard({ article }: { article: Article }) {
   const like = useArticleLike(article.id)
@@ -20,23 +20,18 @@ export function ArticleCard({ article }: { article: Article }) {
       : article.content
 
   return (
-    <Card className="rounded-xl border border-border bg-card p-5">
-
+    <Card className="bg-card border border-border rounded-2xl p-5 hover:shadow-md transition-shadow">
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
           {article.category && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-accent px-2.5 py-0.5 text-xs font-medium text-accent-foreground">
-              <Tag className="h-3 w-3" />
+            <span className="inline-flex items-center rounded-full bg-accent text-accent-foreground text-xs px-2 py-0.5">
               {article.category.name}
             </span>
           )}
         </div>
-        <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-          <Calendar className="h-3 w-3" />
-          {date}
-        </span>
+        <span className="text-xs text-muted-foreground">{date}</span>
       </div>
-      <h2 className="text-lg font-semibold leading-snug mb-2">
+      <h2 className="text-xl font-semibold leading-snug mb-2">
         <Link
           to={`/articles/${article.id}`}
           className="hover:text-primary transition-colors line-clamp-2"
@@ -46,28 +41,28 @@ export function ArticleCard({ article }: { article: Article }) {
       </h2>
       <div className="flex items-center gap-2 mb-3">
         <Avatar className="h-7 w-7">
-          <AvatarFallback className="gradient-bg text-white text-xs font-medium">
+          <AvatarFallback className="bg-primary/10 text-primary text-xs font-medium">
             {article.user?.name?.[0]?.toUpperCase() ?? '?'}
           </AvatarFallback>
         </Avatar>
         <span className="text-sm text-muted-foreground">{article.user?.name ?? 'Автор'}</span>
       </div>
       {preview && (
-        <p className="text-sm text-muted-foreground line-clamp-2 mb-4">{preview}</p>
+        <p className="text-sm text-muted-foreground line-clamp-3 mb-4">{preview}</p>
       )}
       {article.tags && article.tags.length > 0 && (
         <div className="mb-4 flex flex-wrap gap-1.5">
           {article.tags.map((tag) => (
             <span
               key={tag.id}
-              className="rounded-full bg-secondary px-2 py-0.5 text-xs text-secondary-foreground"
+              className="rounded-full bg-secondary text-secondary-foreground text-xs px-2 py-0.5"
             >
               #{tag.name}
             </span>
           ))}
         </div>
       )}
-      <div className="flex items-center gap-4 pt-2 border-t border-border">
+      <div className="flex items-center gap-4 pt-2 border-t border-border/50">
         <LikeButton
           likesCount={article.likes_count}
           isLiked={article.is_liked}
