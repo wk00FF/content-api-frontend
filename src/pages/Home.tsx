@@ -59,7 +59,7 @@ export function Home() {
   }
 
   return (
-    <div className="container-page py-10 space-y-10">
+    <div className="container-page py-10 space-y-10 animate-fade-in">
       <h1 className="text-3xl font-bold mb-6">Лента статей</h1>
       <p className="text-muted-foreground mb-8">
         Последние публикации сообщества — читайте, обсуждайте, ставьте лайки.
@@ -74,7 +74,7 @@ export function Home() {
             </div>
             <div className="space-y-1">
               <button
-                className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${
+                className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                   selectedCategoryId === null
                     ? 'bg-primary/10 text-primary font-medium'
                     : 'text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -91,7 +91,7 @@ export function Home() {
                 categories?.map((category: Category) => (
                   <button
                     key={category.id}
-                    className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${
+                    className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                       selectedCategoryId === category.id
                         ? 'bg-primary/10 text-primary font-medium'
                         : 'text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -111,7 +111,7 @@ export function Home() {
           <div className="flex items-center gap-2 flex-wrap mb-6">
             <ArrowUpDown className="h-4 w-4 text-muted-foreground" />
             <select
-              className="rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="rounded-lg border border-border bg-background px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               value={sortBy}
               onChange={(e) => handleSortChange(e.target.value as ArticleListParams['sort_by'])}
             >
@@ -120,7 +120,7 @@ export function Home() {
               <option value="title">Заголовок</option>
             </select>
             <select
-              className="rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="rounded-lg border border-border bg-background px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               value={order}
               onChange={(e) => handleOrderChange(e.target.value as ArticleListParams['order'])}
             >
@@ -129,7 +129,7 @@ export function Home() {
             </select>
           </div>
 
-          <div className="space-y-6">
+          <div className="space-y-6 animate-slide-up">
             {isLoading && (
               <div className="space-y-4">
                 {Array.from({ length: 4 }).map((_, i) => (
@@ -171,7 +171,7 @@ export function Home() {
                 <Button
                   variant="outline"
                   size="sm"
-                  className="rounded-xl"
+                  className="rounded-lg"
                   disabled={offset === 0}
                   onClick={() => setOffset(Math.max(0, offset - limit))}
                 >
@@ -181,7 +181,7 @@ export function Home() {
                 <Button
                   variant="outline"
                   size="sm"
-                  className="rounded-xl"
+                  className="rounded-lg"
                   disabled={offset + limit >= total}
                   onClick={() => setOffset(offset + limit)}
                 >

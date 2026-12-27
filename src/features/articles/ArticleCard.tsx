@@ -20,11 +20,11 @@ export function ArticleCard({ article }: { article: Article }) {
       : article.content
 
   return (
-    <Card className="bg-card border border-border rounded-2xl p-5 hover:shadow-md transition-shadow">
+    <Card className="bg-card border border-border rounded-2xl p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:border-primary/40">
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
           {article.category && (
-            <span className="inline-flex items-center rounded-full bg-accent text-accent-foreground text-xs px-2 py-0.5">
+            <span className="inline-flex items-center rounded-full bg-primary/10 text-primary text-xs px-2 py-0.5">
               {article.category.name}
             </span>
           )}

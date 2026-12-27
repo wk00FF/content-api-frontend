@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom'
 import { useUsersAdmin } from '@/hooks/useAdmin'
 import { useAuth } from '@/hooks/useAuth'
 import { Button } from '@/components/ui/button'
@@ -6,23 +5,8 @@ import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AlertCircle, Trash2 } from 'lucide-react'
 import { getApiErrorMessage } from '@/lib/errors'
+import { AdminTabs } from '@/components/layout/AdminTabs'
 import type { User } from '@/types'
-
-function AdminTabs() {
-  return (
-    <nav className="flex gap-2 mb-6">
-      <Link to="/admin/categories" className="px-3 py-1.5 rounded-lg text-sm text-muted-foreground hover:text-foreground">
-        Категории
-      </Link>
-      <Link to="/admin/tags" className="px-3 py-1.5 rounded-lg text-sm text-muted-foreground hover:text-foreground">
-        Теги
-      </Link>
-      <Link to="/admin/users" className="px-3 py-1.5 rounded-lg text-sm font-medium text-foreground">
-        Пользователи
-      </Link>
-    </nav>
-  )
-}
 
 export function UsersAdmin() {
   const { data, isLoading, isError, error, remove } = useUsersAdmin()
@@ -35,7 +19,7 @@ export function UsersAdmin() {
   }
 
   return (
-    <div className="container-page py-10 space-y-6">
+    <div className="container-page py-10 space-y-6 animate-fade-in">
       <AdminTabs />
       <h1 className="text-2xl font-bold">Пользователи</h1>
 
@@ -47,19 +31,26 @@ export function UsersAdmin() {
           {data!.map((u) => {
             const disabled = u.id === me?.id || u.is_superuser
             return (
-              <Card key={u.id} className="p-4 flex items-center justify-between gap-4">
+              <Card key={u.id} className="p-4 flex items-center justify-between gap-4 rounded-xl border border-border transition-colors hover:bg-muted/40">
                 <div>
                   <div className="font-medium">{u.name}</div>
                   <div className="text-sm text-muted-foreground">{u.email}</div>
-                  <div className="text-xs text-muted-foreground">
-                    {u.is_active ? 'активен' : 'неактивен'} · {u.is_superuser ? 'админ' : 'пользователь'} · {new Date(u.created_at).toLocaleString()}
+                  <div className="flex items-center gap-2 mt-1">
+                    <span className={u.is_superuser ? 'rounded-full text-xs px-2 py-0.5 bg-primary/10 text-primary' : 'rounded-full text-xs px-2 py-0.5 bg-muted text-muted-foreground'}>
+                      {u.is_superuser ? 'админ' : 'пользователь'}
+                    </span>
+                    <span className={u.is_active ? 'rounded-full text-xs px-2 py-0.5 bg-primary/10 text-primary' : 'rounded-full text-xs px-2 py-0.5 bg-muted text-muted-foreground'}>
+                      {u.is_active ? 'активен' : 'неактивен'}
+                    </span>
+                    <span className="text-xs text-muted-foreground">{new Date(u.created_at).toLocaleString()}</span>
                   </div>
                 </div>
                 <Button
-                  variant="outline"
-                  size="sm"
-                  className="rounded-xl"
+                  variant="ghost"
+                  size="icon"
+                  className="rounded-lg hover:text-destructive"
                   disabled={disabled}
+                  aria-label="Удалить"
                   onClick={() => handleDelete(u)}
                 >
                   <Trash2 className="h-4 w-4" />

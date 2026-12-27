@@ -63,16 +63,15 @@ export function Register() {
   }
 
   return (
-    <div className="min-h-[calc(100vh-3.5rem)] flex items-center justify-center px-4 py-12">
-      <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top,rgba(124,58,237,0.15),transparent_60%)]" />
-      <Card className="w-full max-w-md rounded-3xl border border-border/60 bg-card/80 backdrop-blur-xl shadow-2xl shadow-primary/10 p-2">
+    <div className="min-h-[calc(100vh-3.5rem)] flex items-center justify-center px-4 py-12 animate-fade-in">
+      <Card className="w-full max-w-md rounded-2xl border border-border bg-card p-2">
         <CardHeader className="text-center space-y-3 pt-8">
           <div className="flex justify-center">
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl gradient-bg text-white shadow-lg shadow-primary/30">
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
               <Sparkles className="h-6 w-6" />
             </span>
           </div>
-          <CardTitle className="text-2xl font-bold gradient-text">Регистрация</CardTitle>
+          <CardTitle className="text-2xl font-bold">Регистрация</CardTitle>
           <p className="text-sm text-muted-foreground">Создайте новый аккаунт</p>
         </CardHeader>
         <CardContent className="flex flex-col gap-4 px-6 pb-8">
@@ -87,7 +86,7 @@ export function Register() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   required
-                  className="pl-10 rounded-xl"
+                  className="pl-10 rounded-lg"
                 />
               </div>
             </div>
@@ -101,7 +100,7 @@ export function Register() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
-                  className="pl-10 rounded-xl"
+                  className="pl-10 rounded-lg"
                 />
               </div>
               {emailError && (
@@ -118,20 +117,20 @@ export function Register() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
-                  className="pl-10 rounded-xl"
+                  className="pl-10 rounded-lg"
                 />
               </div>
               {passwordError && (
                 <span className="text-sm text-destructive">{passwordError}</span>
               )}
             </div>
-            <Button type="submit" className="w-full rounded-xl gradient-bg border-0 shadow-md shadow-primary/20" disabled={loading}>
+            <Button type="submit" className="w-full rounded-lg" disabled={loading}>
               {loading ? 'Регистрация...' : 'Зарегистрироваться'}
             </Button>
           </form>
           <p className="text-sm text-muted-foreground text-center">
             Уже есть аккаунт?{' '}
-            <Link to="/login" className="text-primary font-medium hover:underline">
+            <Link to="/login" className="text-primary hover:underline transition-colors">
               Войти
             </Link>
           </p>

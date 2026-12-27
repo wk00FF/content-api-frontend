@@ -32,9 +32,9 @@ export function CommentItem({ comment, depth = 0, articleId }: CommentItemProps)
 
   return (
     <div className="space-y-3">
-      <div className="flex items-start gap-3 rounded-2xl border border-border/50 bg-card/60 p-4 backdrop-blur-sm">
-        <Avatar className="h-9 w-9 shrink-0 ring-2 ring-primary/10">
-          <AvatarFallback className="gradient-bg text-white text-xs font-medium">
+      <div className="flex items-start gap-3 rounded-2xl border border-border bg-card p-4">
+        <Avatar className="h-9 w-9 shrink-0 ring-1 ring-border">
+          <AvatarFallback className="bg-primary/10 text-primary text-xs font-medium">
             {comment.user?.name?.[0]?.toUpperCase() ?? '?'}
           </AvatarFallback>
         </Avatar>
@@ -60,7 +60,7 @@ export function CommentItem({ comment, depth = 0, articleId }: CommentItemProps)
               <Button
                 variant="ghost"
                 size="sm"
-                className="rounded-lg text-muted-foreground hover:text-foreground"
+                className="rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
                 onClick={() => setReplyOpen((v) => !v)}
               >
                 <Reply className="h-3.5 w-3.5 mr-1" />
@@ -80,7 +80,7 @@ export function CommentItem({ comment, depth = 0, articleId }: CommentItemProps)
         </div>
       </div>
       {hasReplies && (
-        <div className="ml-4 sm:ml-8 border-l-2 border-primary/20 pl-4 space-y-3">
+        <div className="ml-4 sm:ml-8 border-l-2 border-border pl-4 space-y-3">
           {replies.map((reply) => (
             <CommentItem
               key={reply.id}

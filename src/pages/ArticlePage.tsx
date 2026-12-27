@@ -84,7 +84,7 @@ export function ArticlePage() {
 
   return (
     <div className="container-page py-8 space-y-8 animate-fade-in">
-      <Button variant="ghost" size="sm" asChild className="rounded-xl text-muted-foreground hover:text-foreground">
+      <Button variant="ghost" size="sm" asChild className="rounded-lg text-muted-foreground hover:text-foreground">
         <Link to="/">
           <ArrowLeft className="mr-2 h-4 w-4" />
           Назад к ленте
@@ -105,12 +105,12 @@ export function ArticlePage() {
               {formattedDate}
             </span>
           </div>
-          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight leading-tight gradient-text">
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight leading-tight">
             {article.title}
           </h1>
           <div className="flex items-center gap-3">
-            <Avatar className="h-10 w-10 ring-2 ring-primary/20">
-              <AvatarFallback className="gradient-bg text-white text-sm font-medium">
+            <Avatar className="h-10 w-10 ring-1 ring-border">
+              <AvatarFallback className="bg-primary/10 text-primary text-sm font-medium">
                 {article.user?.name?.[0]?.toUpperCase() ?? '?'}
               </AvatarFallback>
             </Avatar>
@@ -144,7 +144,7 @@ export function ArticlePage() {
           </div>
         )}
 
-        <div className="flex items-center gap-4 rounded-2xl border border-border/60 bg-card p-4">
+        <div className="flex items-center gap-4 rounded-2xl border border-border bg-card p-4">
           <LikeButton
             likesCount={article.likes_count}
             isLiked={article.is_liked}
@@ -168,9 +168,9 @@ export function ArticlePage() {
         {isAuthenticated ? (
           <CommentForm articleId={articleId} />
         ) : (
-          <div className="rounded-2xl bg-muted/50 p-6 text-center border border-border/50">
+          <div className="rounded-2xl bg-muted/50 p-6 text-center border border-border">
             <p className="text-sm text-muted-foreground mb-3">Войдите, чтобы оставить комментарий</p>
-            <Button asChild size="sm" className="rounded-xl gradient-bg border-0">
+            <Button asChild size="sm" className="rounded-lg">
               <Link to="/login">Войти</Link>
             </Button>
           </div>

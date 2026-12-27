@@ -17,7 +17,7 @@ export function Header() {
   const [mobileOpen, setMobileOpen] = useState(false)
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border/50 bg-background">
+    <header className="sticky top-0 z-50 border-b border-border bg-background">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
         <div className="flex items-center gap-8">
           <Link to="/" className="flex items-center gap-2.5 text-lg font-bold">
@@ -29,9 +29,9 @@ export function Header() {
           <nav className="hidden md:flex items-center gap-1">
             <Link
               to="/"
-              className={`px-3 py-1.5 rounded-lg text-sm transition-all ${
+              className={`px-3 py-1.5 rounded-lg text-sm transition-colors ${
                 location.pathname === '/'
-                  ? 'text-foreground font-medium'
+                  ? 'text-primary font-medium'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -40,9 +40,9 @@ export function Header() {
             {isAuthenticated && user?.is_superuser && (
               <Link
                 to="/admin/categories"
-                className={`px-3 py-1.5 rounded-lg text-sm transition-all ${
+                className={`px-3 py-1.5 rounded-lg text-sm transition-colors ${
                   location.pathname.startsWith('/admin')
-                    ? 'text-foreground font-medium'
+                    ? 'text-primary font-medium'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
@@ -72,9 +72,9 @@ export function Header() {
               </span>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="sm" className="rounded-full p-0 h-9 w-9">
+                  <Button variant="ghost" size="icon" className="rounded-full">
                     <Avatar className="h-9 w-9">
-                      <AvatarFallback className="bg-primary/10 text-primary text-xs">
+                      <AvatarFallback className="bg-primary/15 text-primary text-xs">
                         {user?.name?.[0]?.toUpperCase()}
                       </AvatarFallback>
                     </Avatar>
@@ -99,20 +99,20 @@ export function Header() {
         </div>
       </div>
       {mobileOpen && (
-        <div className="md:hidden border-t border-border/50 px-4 py-3">
+        <div className="md:hidden border-t border-border px-4 py-3">
           <nav className="flex flex-col gap-1">
             <Link
               to="/"
               onClick={() => setMobileOpen(false)}
-              className={`px-3 py-2 rounded-lg text-sm ${
-                location.pathname === '/' ? 'text-foreground font-medium' : 'text-muted-foreground'
+              className={`px-3 py-2 rounded-lg text-sm transition-colors ${
+                location.pathname === '/' ? 'text-foreground font-medium' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               Статьи
             </Link>
             {!isAuthenticated && (
               <>
-                <Link to="/login" onClick={() => setMobileOpen(false)} className="px-3 py-2 rounded-lg text-sm text-muted-foreground">
+                <Link to="/login" onClick={() => setMobileOpen(false)} className="px-3 py-2 rounded-lg text-sm text-muted-foreground hover:text-foreground transition-colors">
                   Войти
                 </Link>
                 <Link to="/register" onClick={() => setMobileOpen(false)} className="px-3 py-2 rounded-lg text-sm text-primary font-medium">

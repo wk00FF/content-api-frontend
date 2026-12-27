@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import { useTagsAdmin } from '@/hooks/useAdmin'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -7,23 +6,8 @@ import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AlertCircle, Plus, Pencil, Trash2 } from 'lucide-react'
 import { getApiErrorMessage } from '@/lib/errors'
+import { AdminTabs } from '@/components/layout/AdminTabs'
 import type { Tag } from '@/types/article'
-
-function AdminTabs() {
-  return (
-    <nav className="flex gap-2 mb-6">
-      <Link to="/admin/categories" className="px-3 py-1.5 rounded-lg text-sm text-muted-foreground hover:text-foreground">
-        Категории
-      </Link>
-      <Link to="/admin/tags" className="px-3 py-1.5 rounded-lg text-sm font-medium text-foreground">
-        Теги
-      </Link>
-      <Link to="/admin/users" className="px-3 py-1.5 rounded-lg text-sm text-muted-foreground hover:text-foreground">
-        Пользователи
-      </Link>
-    </nav>
-  )
-}
 
 export function TagsAdmin() {
   const { data, isLoading, isError, error, create, update, remove } = useTagsAdmin()
@@ -44,21 +28,21 @@ export function TagsAdmin() {
   }
 
   return (
-    <div className="container-page py-10 space-y-6">
+    <div className="container-page py-10 space-y-6 animate-fade-in">
       <AdminTabs />
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">Теги</h1>
-        <Button onClick={openCreate} className="rounded-xl">
+        <Button size="sm" className="rounded-lg" onClick={openCreate}>
           <Plus className="h-4 w-4 mr-1" /> Добавить
         </Button>
       </div>
 
       {showForm && (
         <Card className="p-4 space-y-3">
-          <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Название тега" className="rounded-xl" />
+          <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Название тега" />
           <div className="flex gap-2">
-            <Button onClick={submit} disabled={!name.trim()} className="rounded-xl">{editing ? 'Сохранить' : 'Создать'}</Button>
-            <Button variant="outline" onClick={closeForm} className="rounded-xl">Отмена</Button>
+            <Button onClick={submit} disabled={!name.trim()} className="rounded-lg">{editing ? 'Сохранить' : 'Создать'}</Button>
+            <Button variant="outline" onClick={closeForm} className="rounded-lg">Отмена</Button>
           </div>
         </Card>
       )}
@@ -69,14 +53,14 @@ export function TagsAdmin() {
       {!isLoading && !isError && (data?.length ?? 0) > 0 && (
         <div className="space-y-3">
           {data!.map((t) => (
-            <Card key={t.id} className="p-4 flex items-center justify-between gap-4">
+            <Card key={t.id} className="p-4 flex items-center justify-between gap-4 rounded-xl border border-border transition-colors hover:bg-muted/40">
               <div>
                 <div className="font-medium">{t.name}</div>
                 <div className="text-sm text-muted-foreground">{t.slug} · {new Date(t.created_at).toLocaleString()}</div>
               </div>
               <div className="flex gap-2">
-                <Button variant="outline" size="sm" className="rounded-xl" onClick={() => openEdit(t)}><Pencil className="h-4 w-4" /></Button>
-                <Button variant="outline" size="sm" className="rounded-xl" onClick={() => handleDelete(t)}><Trash2 className="h-4 w-4" /></Button>
+                <Button variant="ghost" size="icon" className="rounded-lg" aria-label="Редактировать" onClick={() => openEdit(t)}><Pencil className="h-4 w-4" /></Button>
+                <Button variant="ghost" size="icon" className="rounded-lg hover:text-destructive" aria-label="Удалить" onClick={() => handleDelete(t)}><Trash2 className="h-4 w-4" /></Button>
               </div>
             </Card>
           ))}
