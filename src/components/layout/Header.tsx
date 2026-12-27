@@ -22,10 +22,10 @@ export function Header() {
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
         <div className="flex items-center gap-8">
           <Link to="/" className="flex items-center gap-2.5 text-lg font-bold">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl gradient-bg text-white shadow-lg shadow-primary/30">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-lg shadow-primary/30">
               <Sparkles className="h-4 w-4" />
             </span>
-            <span className="gradient-text">Content API</span>
+            <span className="text-foreground">Content API</span>
           </Link>
 
           <nav className="hidden md:flex items-center gap-1">
