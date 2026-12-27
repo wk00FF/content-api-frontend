@@ -27,7 +27,6 @@ export function Header() {
             </span>
             <span className="text-foreground">Content API</span>
           </Link>
-
           <nav className="hidden md:flex items-center gap-1">
             <Link
               to="/"
@@ -41,7 +40,6 @@ export function Header() {
             </Link>
           </nav>
         </div>
-
         <div className="flex items-center gap-3">
           <ThemeToggle />
           {!isAuthenticated ? (
@@ -80,7 +78,6 @@ export function Header() {
               </DropdownMenu>
             </div>
           )}
-
           <Button
             variant="ghost"
             size="sm"
@@ -91,7 +88,6 @@ export function Header() {
           </Button>
         </div>
       </div>
-
       {mobileOpen && (
         <div className="md:hidden border-t border-border/50 glass px-4 py-3 animate-slide-up">
           <nav className="flex flex-col gap-1">
