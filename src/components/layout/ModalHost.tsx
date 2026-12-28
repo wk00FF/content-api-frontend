@@ -8,10 +8,6 @@ export function ModalHost() {
   const stack = useModalStore((state) => state.stack)
   const pop = useModalStore((state) => state.pop)
 
-  if (stack.length === 0) {
-    return null
-  }
-
   return (
     <Dialog open={true} onOpenChange={(open) => {
       if (!open) {
@@ -19,7 +15,7 @@ export function ModalHost() {
       }
     }}>
       <DialogPortal>
-        <AnimatePresence>
+        <AnimatePresence mode="sync">
           {stack.map((entry, index) => {
             const depth = stack.length - 1 - index
             const isTop = depth === 0

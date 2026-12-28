@@ -14,3 +14,12 @@ export async function getUser(id: number): Promise<User> {
 export async function deleteUser(id: number): Promise<void> {
   await apiClient.delete(`/users/${id}`)
 }
+
+export async function updateMe(payload: { name?: string; email?: string }): Promise<User> {
+  const { data } = await apiClient.put<User>('/users/me', payload)
+  return data
+}
+
+export async function changePassword(payload: { old_password: string; new_password: string }): Promise<void> {
+  await apiClient.post('/users/me/password', payload)
+}

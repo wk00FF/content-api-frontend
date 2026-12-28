@@ -95,6 +95,12 @@ export function Header() {
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="rounded-xl">
+                  <DropdownMenuItem
+                    onClick={() => push('profile')}
+                    className="rounded-lg"
+                  >
+                    Профиль
+                  </DropdownMenuItem>
                   <DropdownMenuItem onClick={logout} className="rounded-lg">
                     Выйти
                   </DropdownMenuItem>

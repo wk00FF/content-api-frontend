@@ -42,10 +42,13 @@ export function ModalLayout({
       <motion.div
         className="fixed inset-0 bg-black backdrop-blur-sm"
         onClick={handleOverlayClick}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: Math.max(0.2, 0.5 - depth * 0.1) }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.2 }}
         style={{
           zIndex,
           pointerEvents: isTop ? 'auto' : 'none',
-          opacity: Math.max(0.2, 0.5 - depth * 0.1),
         }}
       />
       <DialogPrimitive.Content asChild>
@@ -55,11 +58,12 @@ export function ModalLayout({
             sizeClass,
             isTop ? 'pointer-events-auto' : 'pointer-events-none',
           )}
-          initial={false}
+          initial={{ opacity: 0, scale: 0.95, y: 8 }}
           animate={{
             x: -depth * 24,
             scale: 1 - depth * 0.05,
             opacity: 1 - depth * 0.15,
+            y: 0,
           }}
           transition={{ type: 'spring', stiffness: 300, damping: 30 }}
           exit={{ x: 20, opacity: 0, scale: 0.95 }}

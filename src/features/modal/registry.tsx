@@ -8,6 +8,7 @@ import { RegisterModal } from './RegisterModal'
 import { CommentFormModal } from './CommentFormModal'
 import { CategoryFormModal } from './CategoryFormModal'
 import { TagFormModal } from './TagFormModal'
+import { ProfileModal } from './ProfileModal'
 
 type KnownModalType =
   | 'articleForm'
@@ -17,6 +18,7 @@ type KnownModalType =
   | 'confirmDelete'
   | 'categoryForm'
   | 'tagForm'
+  | 'profile'
 
 type ModalProps = Record<string, unknown>
 
@@ -34,6 +36,7 @@ const registry: Record<KnownModalType, ComponentType<{ props?: ModalProps }>> = 
   confirmDelete: ConfirmDeleteModal,
   categoryForm: CategoryFormModal,
   tagForm: TagFormModal,
+  profile: ProfileModal,
 }
 
 export function getModalComponent(type: ModalType): ComponentType<{ props?: ModalProps }> {

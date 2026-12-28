@@ -8,6 +8,7 @@ export type ModalType =
   | 'confirmDelete'
   | 'categoryForm'
   | 'tagForm'
+  | 'profile'
   | (string & {})
 
 export type ModalEntry = {
