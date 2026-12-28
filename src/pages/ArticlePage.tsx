@@ -162,9 +162,14 @@ export function ArticlePage() {
 
         {article.content ? (
           <div
-            className="text-base sm:text-lg leading-relaxed space-y-4 text-foreground/90 [&_h1]:text-3xl [&_h1]:font-bold [&_h2]:text-2xl [&_h2]:font-bold [&_h3]:text-xl [&_h3]:font-semibold [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2 [&_strong]:font-semibold"
-            dangerouslySetInnerHTML={{ __html: article.content }}
-          />
+            className="bn-root bn-container bn-shadcn text-base sm:text-lg leading-relaxed"
+            data-color-scheme="light"
+          >
+            <div
+              className="ProseMirror bn-editor bn-default-styles"
+              dangerouslySetInnerHTML={{ __html: article.content }}
+            />
+          </div>
         ) : (
           <p className="text-muted-foreground">Контента нет</p>
         )}

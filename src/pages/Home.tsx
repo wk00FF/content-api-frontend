@@ -2,9 +2,11 @@ import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useArticles } from '@/hooks/useArticles'
 import { useCategories } from '@/hooks/useCategories'
+import { useDebounce } from '@/hooks/useDebounce'
 import { ArticleCard } from '@/features/articles/ArticleCard'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { ArticleListParams, Category } from '@/types/article'
 import { useWsChannel } from '@/ws/useWs'
@@ -17,6 +19,8 @@ import {
   ChevronRight,
   FileText,
   AlertCircle,
+  Search,
+  X,
 } from 'lucide-react'
 
 export function Home() {
@@ -25,6 +29,8 @@ export function Home() {
   const [sortBy, setSortBy] = useState<ArticleListParams['sort_by']>('created_at')
   const [order, setOrder] = useState<ArticleListParams['order']>('desc')
   const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(null)
+  const [search, setSearch] = useState('')
+  const debouncedSearch = useDebounce(search, 350)
 
   const { data: categories, isLoading: categoriesLoading } = useCategories()
   const params: ArticleListParams = {
@@ -33,6 +39,7 @@ export function Home() {
     sort_by: sortBy,
     order,
     ...(selectedCategoryId !== null ? { category_id: selectedCategoryId } : {}),
+    ...(debouncedSearch.trim() ? { search: debouncedSearch.trim() } : {}),
   }
   const { data, isLoading, isError, error } = useArticles(params)
   const queryClient = useQueryClient()
@@ -45,6 +52,11 @@ export function Home() {
 
   const handleCategoryChange = (id: number | null) => {
     setSelectedCategoryId(id)
+    setOffset(0)
+  }
+
+  const handleSearchChange = (value: string) => {
+    setSearch(value)
     setOffset(0)
   }
 
@@ -109,6 +121,25 @@ export function Home() {
         {/* Правая колонка: статьи */}
         <section className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap mb-6">
+            <div className="relative flex-1 min-w-[200px]">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+              <Input
+                className="pl-9 pr-9"
+                placeholder="Поиск по статьям..."
+                value={search}
+                onChange={(e) => handleSearchChange(e.target.value)}
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => handleSearchChange('')}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  aria-label="Очистить поиск"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
             <ArrowUpDown className="h-4 w-4 text-muted-foreground" />
             <select
               className="rounded-lg border border-border bg-background px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -152,7 +183,11 @@ export function Home() {
               <div className="flex flex-col items-center justify-center py-16 text-center">
                 <FileText className="h-12 w-12 text-muted-foreground mb-4" />
                 <h2 className="text-lg font-semibold">
-                  {selectedCategoryId ? 'Статей в этой категории пока нет' : 'Статей пока нет'}
+                  {search.trim()
+                    ? `По запросу «${search.trim()}» ничего не найдено`
+                    : selectedCategoryId
+                      ? 'Статей в этой категории пока нет'
+                      : 'Статей пока нет'}
                 </h2>
                 <p className="text-sm text-muted-foreground">
                   Здесь появятся публикации сообщества

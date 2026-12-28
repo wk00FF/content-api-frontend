@@ -8,9 +8,6 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 
-// import { useCreateBlockNote } from '@blocknote/react'
-// import { BlockNoteView } from '@blocknote/shadcn'
-
 import { useCreateBlockNote } from '@blocknote/react'
 import { BlockNoteView } from '@blocknote/shadcn'
 import { FormattingToolbar } from '@blocknote/react'
@@ -109,10 +106,11 @@ export function ArticleForm({ initial, onDone }: ArticleFormProps) {
         <div className="space-y-1.5">
           <label className="text-sm font-medium">Содержание</label>
           <div className="rounded-lg border border-border bg-background p-2">
-            <BlockNoteView editor={editor} formattingToolbar={false}>
+            <BlockNoteView editor={editor} theme="light" formattingToolbar={false}>
               <FormattingToolbar />
             </BlockNoteView>
-          </div>        </div>
+          </div>
+        </div>
         <div className="space-y-1.5">
           <label className="text-sm font-medium">Категория</label>
           <select
