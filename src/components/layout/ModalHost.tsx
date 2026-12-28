@@ -24,6 +24,9 @@ export function ModalHost() {
             const depth = stack.length - 1 - index
             const isTop = depth === 0
             const Component = getModalComponent(entry.type)
+             const size =
+               (entry.props?.size as 'default' | 'wide' | 'xl' | undefined) ??
+               (entry.type === 'articleForm' ? 'wide' : 'default')
             return (
               <ModalLayout
                 key={entry.id}
@@ -31,6 +34,7 @@ export function ModalHost() {
                 depth={depth}
                 isTop={isTop}
                 onClose={pop}
+                 size={size}
               >
                 <Component props={entry.props} />
               </ModalLayout>

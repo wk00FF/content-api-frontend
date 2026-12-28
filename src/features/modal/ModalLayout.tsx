@@ -11,6 +11,7 @@ export interface ModalLayoutProps {
   onClose?: () => void
   closeOnOverlay?: boolean
   isTop: boolean
+  size?: 'default' | 'wide' | 'xl'
 }
 
 export function ModalLayout({
@@ -20,6 +21,7 @@ export function ModalLayout({
   onClose,
   closeOnOverlay = true,
   isTop,
+  size = 'default',
 }: ModalLayoutProps) {
   const handleOverlayClick = React.useCallback(() => {
     if (isTop && closeOnOverlay) {
@@ -29,6 +31,12 @@ export function ModalLayout({
 
   const zIndex = 50 + index
 
+  const sizeClass =
+  size === 'wide'
+    ? 'w-full sm:max-w-[70vw]'
+    : size === 'xl'
+      ? 'w-full sm:max-w-[90vw]'
+      : 'max-w-lg'
   return (
     <>
       <motion.div
@@ -43,7 +51,8 @@ export function ModalLayout({
       <DialogPrimitive.Content asChild>
         <motion.div
           className={cn(
-            'relative fixed left-1/2 top-1/2 w-full max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-border bg-card p-6 shadow-xl focus:outline-none',
+            'relative fixed left-1/2 top-1/2 w-full -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-border bg-card p-6 shadow-xl focus:outline-none',
+            sizeClass,
             isTop ? 'pointer-events-auto' : 'pointer-events-none',
           )}
           initial={false}
