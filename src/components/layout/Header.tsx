@@ -10,6 +10,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useAuth } from '@/hooks/useAuth'
+import { useModalStore } from '@/store/modal'
 
 export function Header() {
   const { user, isAuthenticated, logout } = useAuth()
@@ -50,8 +51,14 @@ export function Header() {
               </Link>
             )}
             {isAuthenticated && (
-              <Button asChild size="sm" className="rounded-lg">
-                <Link to="/articles/new">Написать статью</Link>
+              <Button
+                size="sm"
+                className="rounded-lg"
+                onClick={() =>
+                  useModalStore.getState().push('articleForm', { initial: null })
+                }
+              >
+                Написать статью
               </Button>
             )}
           </nav>

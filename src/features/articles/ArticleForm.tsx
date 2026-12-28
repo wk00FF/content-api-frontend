@@ -7,7 +7,6 @@ import type { Article, ArticleCreate } from '@/types/article'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 
 export interface ArticleFormProps {
@@ -82,15 +81,7 @@ export function ArticleForm({ initial, onDone }: ArticleFormProps) {
   const disabled = !title.trim() || isPending || isLoading
 
   return (
-    <Card className="p-6 max-w-2xl mx-auto rounded-2xl border border-border bg-card">
-      <div className="mb-6">
-        <h2 className="text-xl font-semibold">{isEdit ? 'Редактировать статью' : 'Создать статью'}</h2>
-        <p className="text-sm text-muted-foreground">
-          Заполните заголовок и содержимое статьи.
-        </p>
-      </div>
-
-      <form onSubmit={handleSubmit} className="space-y-5">
+    <form onSubmit={handleSubmit} className="space-y-5">
         <div className="space-y-1.5">
           <label className="text-sm font-medium">Заголовок *</label>
           <Input
@@ -197,6 +188,5 @@ export function ArticleForm({ initial, onDone }: ArticleFormProps) {
           )}
         </div>
       </form>
-    </Card>
   )
 }

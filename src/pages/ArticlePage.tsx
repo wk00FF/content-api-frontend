@@ -1,4 +1,4 @@
-import { useParams, Link, useNavigate } from 'react-router-dom'
+import { Link, useParams, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useArticle, useArticleComments } from '@/hooks/useArticle'
 import { useWsChannel } from '@/ws/useWs'
@@ -7,6 +7,7 @@ import type { WsMessage } from '@/ws/types'
 import { CommentItem } from '@/features/comments/CommentItem'
 import { CommentForm } from '@/features/comments/CommentForm'
 import { useAuth } from '@/hooks/useAuth'
+import { useModalStore } from '@/store/modal'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { getApiErrorMessage } from '@/lib/errors'
@@ -124,21 +125,32 @@ export function ArticlePage() {
           </div>
           {(article.user?.id === user?.id || user?.is_superuser) && (
             <div className="flex items-center gap-2 mt-3">
-              <Link
-                to={`/articles/${article.id}/edit`}
-                className="text-sm text-primary hover:underline transition-colors"
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  useModalStore.getState().push('articleForm', {
+                    initial: article,
+                  })
+                }
+                className="rounded-lg"
               >
                 Редактировать
-              </Link>
+              </Button>
               <Button
                 variant="destructive"
                 size="sm"
                 onClick={() => {
-                  if (window.confirm('Удалить статью?')) {
-                    deleteArticle.mutateAsync(undefined).then(() => {
-                      navigate('/')
-                    }).catch(() => {})
-                  }
+                  useModalStore.getState().push('confirmDelete', {
+                    title: 'Удалить статью?',
+                    description:
+                      'После удаления статью нельзя будет восстановить.',
+                    onConfirm: () =>
+                      deleteArticle.mutateAsync(undefined).then(() => {
+                        navigate('/')
+                      }),
+                    confirmLabel: 'Удалить',
+                  })
                 }}
                 disabled={deleteArticle.isPending}
                 className={`rounded-lg ${deleteArticle.isPending ? 'opacity-50' : ''}`}

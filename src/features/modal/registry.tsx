@@ -1,6 +1,8 @@
 import type { ComponentType } from 'react'
 import type { ModalType } from '@/store/modal'
 import { DialogTitle } from '@/components/ui/dialog'
+import { ArticleFormModal } from './ArticleFormModal'
+import { ConfirmDeleteModal } from './ConfirmDeleteModal'
 
 type KnownModalType =
   | 'articleForm'
@@ -20,11 +22,11 @@ const modalStub = (type: string): ComponentType<{ props?: ModalProps }> => () =>
 )
 
 const registry: Record<KnownModalType, ComponentType<{ props?: ModalProps }>> = {
-  articleForm: modalStub('articleForm'),
+  articleForm: ArticleFormModal,
   login: modalStub('login'),
   register: modalStub('register'),
   commentForm: modalStub('commentForm'),
-  confirmDelete: modalStub('confirmDelete'),
+  confirmDelete: ConfirmDeleteModal,
   categoryForm: modalStub('categoryForm'),
   tagForm: modalStub('tagForm'),
 }
