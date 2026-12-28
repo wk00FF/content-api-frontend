@@ -1,3 +1,4 @@
+import { X } from 'lucide-react'
 import { motion } from 'framer-motion'
 import * as React from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
@@ -42,7 +43,7 @@ export function ModalLayout({
       <DialogPrimitive.Content asChild>
         <motion.div
           className={cn(
-            'fixed left-1/2 top-1/2 w-full max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-border bg-card p-6 shadow-xl focus:outline-none',
+            'relative fixed left-1/2 top-1/2 w-full max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-border bg-card p-6 shadow-xl focus:outline-none',
             isTop ? 'pointer-events-auto' : 'pointer-events-none',
           )}
           initial={false}
@@ -55,6 +56,14 @@ export function ModalLayout({
           exit={{ x: 20, opacity: 0, scale: 0.95 }}
           style={{ zIndex, pointerEvents: isTop ? 'auto' : 'none' }}
         >
+          {isTop && (
+            <DialogPrimitive.Close
+              className="absolute right-4 top-4 rounded-lg p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              aria-label="Закрыть"
+            >
+              <X className="h-4 w-4" />
+            </DialogPrimitive.Close>
+          )}
           {children}
         </motion.div>
       </DialogPrimitive.Content>

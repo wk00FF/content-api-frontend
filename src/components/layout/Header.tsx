@@ -110,7 +110,7 @@ export function Header() {
           </Button>
         </div>
       </div>
-      {mobileOpen && (
+          {mobileOpen && (
         <div className="md:hidden border-t border-border px-4 py-3">
           <nav className="flex flex-col gap-1">
             <Link
@@ -122,6 +122,17 @@ export function Header() {
             >
               Статьи
             </Link>
+            {isAuthenticated && (
+              <Button
+                onClick={() => {
+                  useModalStore.getState().push('articleForm', { initial: null })
+                  setMobileOpen(false)
+                }}
+                className="w-full px-3 py-2 rounded-lg text-sm text-primary hover:bg-muted transition-colors"
+              >
+                Написать статью
+              </Button>
+            )}
             {!isAuthenticated && (
               <>
                 <Link to="/login" onClick={() => setMobileOpen(false)} className="px-3 py-2 rounded-lg text-sm text-muted-foreground hover:text-foreground transition-colors">

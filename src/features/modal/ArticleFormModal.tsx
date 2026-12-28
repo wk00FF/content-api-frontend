@@ -4,10 +4,7 @@ import { ArticleForm } from "@/features/articles/ArticleForm"
 import {
   DialogTitle,
   DialogDescription,
-  DialogFooter,
-  DialogClose,
 } from "@/components/ui/dialog"
-import { Button } from "@/components/ui/button"
 
 type ModalProps = Record<string, unknown>
 
@@ -26,13 +23,6 @@ export function ArticleFormModal({ props }: ArticleFormModalProps) {
         Заполните заголовок и содержимое статьи.
       </DialogDescription>
       <ArticleForm initial={initial} onDone={() => pop()} />
-      <DialogFooter>
-        <DialogClose asChild>
-          <Button type="button" variant="outline">
-            Отмена
-          </Button>
-        </DialogClose>
-      </DialogFooter>
     </>
   )
 }
