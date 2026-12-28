@@ -1,0 +1,63 @@
+import { motion } from 'framer-motion'
+import * as React from 'react'
+import * as DialogPrimitive from '@radix-ui/react-dialog'
+import { cn } from '@/lib/utils'
+
+export interface ModalLayoutProps {
+  index: number
+  depth: number
+  children: React.ReactNode
+  onClose?: () => void
+  closeOnOverlay?: boolean
+  isTop: boolean
+}
+
+export function ModalLayout({
+  index,
+  depth,
+  children,
+  onClose,
+  closeOnOverlay = true,
+  isTop,
+}: ModalLayoutProps) {
+  const handleOverlayClick = React.useCallback(() => {
+    if (isTop && closeOnOverlay) {
+      onClose?.()
+    }
+  }, [isTop, closeOnOverlay, onClose])
+
+  const zIndex = 50 + index
+
+  return (
+    <>
+      <motion.div
+        className="fixed inset-0 bg-black backdrop-blur-sm"
+        onClick={handleOverlayClick}
+        style={{
+          zIndex,
+          pointerEvents: isTop ? 'auto' : 'none',
+          opacity: Math.max(0.2, 0.5 - depth * 0.1),
+        }}
+      />
+      <DialogPrimitive.Content asChild>
+        <motion.div
+          className={cn(
+            'fixed left-1/2 top-1/2 w-full max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-border bg-card p-6 shadow-xl focus:outline-none',
+            isTop ? 'pointer-events-auto' : 'pointer-events-none',
+          )}
+          initial={false}
+          animate={{
+            x: -depth * 24,
+            scale: 1 - depth * 0.05,
+            opacity: 1 - depth * 0.15,
+          }}
+          transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+          exit={{ x: 20, opacity: 0, scale: 0.95 }}
+          style={{ zIndex, pointerEvents: isTop ? 'auto' : 'none' }}
+        >
+          {children}
+        </motion.div>
+      </DialogPrimitive.Content>
+    </>
+  )
+}

@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { Toaster } from '@/components/ui/sonner'
 import { Header } from '@/components/layout/Header'
+import { ModalHost } from '@/components/layout/ModalHost'
 import { Home } from '@/pages/Home'
 import { Login } from '@/pages/Login'
 import { Register } from '@/pages/Register'
@@ -42,6 +43,7 @@ export function App() {
         </Routes>
         </main>
         <Toaster />
+        <ModalHost />
       </BrowserRouter>
     </QueryClientProvider>
   )
