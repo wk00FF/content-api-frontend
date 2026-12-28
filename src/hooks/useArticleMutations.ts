@@ -1,0 +1,51 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
+import { createArticle, deleteArticle, updateArticle } from '@/api/articles'
+import { getApiErrorMessage } from '@/lib/errors'
+import type { ArticleCreate } from '@/types/article'
+
+export function useCreateArticle() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (payload: ArticleCreate) => createArticle(payload),
+    onSuccess: () => {
+      toast.success('Статья создана')
+      queryClient.invalidateQueries({ queryKey: ['articles'] })
+    },
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error, 'Не удалось создать статью'))
+    },
+  })
+}
+
+export function useUpdateArticle(id: number) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (payload: ArticleCreate) => updateArticle(id, payload),
+    onSuccess: () => {
+      toast.success('Статья обновлена')
+      queryClient.invalidateQueries({ queryKey: ['article', id] })
+      queryClient.invalidateQueries({ queryKey: ['articles'] })
+    },
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error, 'Не удалось обновить статью'))
+    },
+  })
+}
+
+export function useDeleteArticle(id: number) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: () => deleteArticle(id),
+    onSuccess: () => {
+      toast.success('Статья удалена')
+      queryClient.invalidateQueries({ queryKey: ['articles'] })
+    },
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error, 'Не удалось удалить статью'))
+    },
+  })
+}

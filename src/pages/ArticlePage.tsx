@@ -1,4 +1,4 @@
-import { useParams, Link } from 'react-router-dom'
+import { useParams, Link, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useArticle, useArticleComments } from '@/hooks/useArticle'
 import { useWsChannel } from '@/ws/useWs'
@@ -13,6 +13,7 @@ import { getApiErrorMessage } from '@/lib/errors'
 import { countComments } from '@/lib/comments'
 import { LikeButton } from '@/features/articles/LikeButton'
 import { useArticleLike } from '@/hooks/useLike'
+import { useDeleteArticle } from '@/hooks/useArticleMutations'
 import { ArrowLeft, MessageCircle, AlertCircle, FileX, Calendar, Tag } from 'lucide-react'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 
@@ -22,8 +23,10 @@ export function ArticlePage() {
 
   const { data: article, isLoading: articleLoading, isError: articleError, error: articleErrorData } = useArticle(articleId)
   const { data: comments, isLoading: commentsLoading, isError: commentsError, error: commentsErrorData } = useArticleComments(articleId)
-  const { isAuthenticated } = useAuth()
+  const { isAuthenticated, user } = useAuth()
   const articleLike = useArticleLike(articleId)
+  const deleteArticle = useDeleteArticle(articleId)
+  const navigate = useNavigate()
   const queryClient = useQueryClient()
   const validId = Number.isFinite(articleId)
   useWsChannel(validId ? `/ws/article/${articleId}` : null, (msg: WsMessage) => {
@@ -119,6 +122,31 @@ export function ArticlePage() {
               <p className="text-xs text-muted-foreground">Автор</p>
             </div>
           </div>
+          {(article.user?.id === user?.id || user?.is_superuser) && (
+            <div className="flex items-center gap-2 mt-3">
+              <Link
+                to={`/articles/${article.id}/edit`}
+                className="text-sm text-primary hover:underline transition-colors"
+              >
+                Редактировать
+              </Link>
+              <Button
+                variant="destructive"
+                size="sm"
+                onClick={() => {
+                  if (window.confirm('Удалить статью?')) {
+                    deleteArticle.mutateAsync(undefined).then(() => {
+                      navigate('/')
+                    }).catch(() => {})
+                  }
+                }}
+                disabled={deleteArticle.isPending}
+                className={`rounded-lg ${deleteArticle.isPending ? 'opacity-50' : ''}`}
+              >
+                {deleteArticle.isPending ? 'Удаление...' : 'Удалить'}
+              </Button>
+            </div>
+          )}
         </div>
 
         {article.content ? (

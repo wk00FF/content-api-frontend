@@ -49,6 +49,11 @@ export function Header() {
                 Админка
               </Link>
             )}
+            {isAuthenticated && (
+              <Button asChild size="sm" className="rounded-lg">
+                <Link to="/articles/new">Написать статью</Link>
+              </Button>
+            )}
           </nav>
         </div>
         <div className="flex items-center gap-3">

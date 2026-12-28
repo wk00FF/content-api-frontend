@@ -7,6 +7,7 @@ import { Home } from '@/pages/Home'
 import { Login } from '@/pages/Login'
 import { Register } from '@/pages/Register'
 import { ArticlePage } from '@/pages/ArticlePage'
+import { ArticleEditorPage } from '@/pages/ArticleEditorPage'
 import { AdminRoute } from '@/components/layout/AdminRoute'
 import { CategoriesAdmin } from '@/pages/admin/CategoriesAdmin'
 import { TagsAdmin } from '@/pages/admin/TagsAdmin'
@@ -28,6 +29,8 @@ export function App() {
         <main className="min-h-[calc(100vh-3.5rem)]">
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/articles/new" element={<ArticleEditorPage />} />
+          <Route path="/articles/:id/edit" element={<ArticleEditorPage />} />
           <Route path="/articles/:id" element={<ArticlePage />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
