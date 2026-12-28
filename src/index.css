@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+/* Path to @blocknote/shadcn package */
+@source "../node_modules/@blocknote/shadcn";
+
 :root {
   --background: 240 10% 98%;
   --foreground: 240 10% 4%;
@@ -78,3 +81,8 @@
 }
 .animate-fade-in { animation: fade-in 0.3s ease-out }
 .animate-slide-up { animation: slide-up 0.35s ease-out }
+.bn-container {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 8px;
+}

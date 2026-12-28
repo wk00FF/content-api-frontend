@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useCreateArticle, useUpdateArticle } from '@/hooks/useArticleMutations'
 import { useCategories } from '@/hooks/useCategories'
@@ -6,8 +6,14 @@ import { useTags } from '@/hooks/useTags'
 import type { Article, ArticleCreate } from '@/types/article'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
 import { Skeleton } from '@/components/ui/skeleton'
+
+// import { useCreateBlockNote } from '@blocknote/react'
+// import { BlockNoteView } from '@blocknote/shadcn'
+
+import { useCreateBlockNote } from '@blocknote/react'
+import { BlockNoteView } from '@blocknote/shadcn'
+import { FormattingToolbar } from '@blocknote/react'
 
 export interface ArticleFormProps {
   initial?: Article | null
@@ -18,13 +24,24 @@ export function ArticleForm({ initial, onDone }: ArticleFormProps) {
   const navigate = useNavigate()
   const isEdit = !!initial
   const [title, setTitle] = useState(initial?.title ?? '')
-  const [content, setContent] = useState(initial?.content ?? '')
   const [categoryId, setCategoryId] = useState<number | null>(
     initial?.category?.id ?? null,
   )
   const [tagIds, setTagIds] = useState<Set<number>>(
     new Set(initial?.tags.map((t) => t.id) ?? []),
   )
+
+  const editor = useCreateBlockNote()
+
+  useEffect(() => {
+    if (!initial?.content) return
+    const html = initial.content
+    async function load() {
+      const blocks = await editor.tryParseHTMLToBlocks(html)
+      editor.replaceBlocks(editor.document, blocks)
+    }
+    load()
+  }, [editor, initial?.content])
 
   const { data: categories, isLoading: categoriesLoading } = useCategories()
   const { data: tags, isLoading: tagsLoading } = useTags()
@@ -50,17 +67,13 @@ export function ArticleForm({ initial, onDone }: ArticleFormProps) {
     e.preventDefault()
     if (!title.trim()) return
 
+    const html = await editor.blocksToFullHTML(editor.document)
+
     const payload: ArticleCreate = {
       title: title.trim(),
-      content: content.trim() || undefined,
+      content: html,
       category_id: categoryId ?? undefined,
       tag_ids: Array.from(tagIds).length ? Array.from(tagIds) : undefined,
-    }
-
-    // При редактировании пустой контент отправляем как пустую строку,
-    // чтобы можно было очистить поле. Для создания undefined допустим.
-    if (isEdit && payload.content === undefined) {
-      payload.content = ''
     }
 
     try {
@@ -95,16 +108,11 @@ export function ArticleForm({ initial, onDone }: ArticleFormProps) {
 
         <div className="space-y-1.5">
           <label className="text-sm font-medium">Содержание</label>
-          <Textarea
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
-            placeholder="Напишите текст статьи..."
-            rows={8}
-            disabled={isLoading}
-            className="rounded-lg"
-          />
-        </div>
-
+          <div className="rounded-lg border border-border bg-background p-2">
+            <BlockNoteView editor={editor} formattingToolbar={false}>
+              <FormattingToolbar />
+            </BlockNoteView>
+          </div>        </div>
         <div className="space-y-1.5">
           <label className="text-sm font-medium">Категория</label>
           <select

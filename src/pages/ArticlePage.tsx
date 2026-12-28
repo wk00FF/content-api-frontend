@@ -161,11 +161,10 @@ export function ArticlePage() {
         </div>
 
         {article.content ? (
-          <div className="text-base sm:text-lg leading-relaxed space-y-4 text-foreground/90">
-            {article.content.split('\n\n').map((paragraph, idx) => (
-              <p key={idx}>{paragraph}</p>
-            ))}
-          </div>
+          <div
+            className="text-base sm:text-lg leading-relaxed space-y-4 text-foreground/90 [&_h1]:text-3xl [&_h1]:font-bold [&_h2]:text-2xl [&_h2]:font-bold [&_h3]:text-xl [&_h3]:font-semibold [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-2 [&_strong]:font-semibold"
+            dangerouslySetInnerHTML={{ __html: article.content }}
+          />
         ) : (
           <p className="text-muted-foreground">Контента нет</p>
         )}
