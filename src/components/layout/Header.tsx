@@ -14,6 +14,7 @@ import { useModalStore } from '@/store/modal'
 
 export function Header() {
   const { user, isAuthenticated, logout } = useAuth()
+  const push = useModalStore((state) => state.push)
   const location = useLocation()
   const [mobileOpen, setMobileOpen] = useState(false)
 
@@ -66,16 +67,17 @@ export function Header() {
         <div className="flex items-center gap-3">
           {!isAuthenticated ? (
             <div className="hidden sm:flex items-center gap-2">
-              <Link to="/login">
-                <Button variant="ghost" size="sm" className="rounded-lg">
-                  Войти
-                </Button>
-              </Link>
-              <Link to="/register">
-                <Button size="sm" className="rounded-lg">
-                  Регистрация
-                </Button>
-              </Link>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="rounded-lg"
+                onClick={() => push('login')}
+              >
+                Войти
+              </Button>
+              <Button size="sm" className="rounded-lg" onClick={() => push('register')}>
+                Регистрация
+              </Button>
             </div>
           ) : (
             <div className="flex items-center gap-2">
@@ -135,12 +137,25 @@ export function Header() {
             )}
             {!isAuthenticated && (
               <>
-                <Link to="/login" onClick={() => setMobileOpen(false)} className="px-3 py-2 rounded-lg text-sm text-muted-foreground hover:text-foreground transition-colors">
+                <Button
+                  variant="ghost"
+                  className="w-full px-3 py-2 rounded-lg text-sm text-muted-foreground hover:text-foreground transition-colors"
+                  onClick={() => {
+                    push('login')
+                    setMobileOpen(false)
+                  }}
+                >
                   Войти
-                </Link>
-                <Link to="/register" onClick={() => setMobileOpen(false)} className="px-3 py-2 rounded-lg text-sm text-primary font-medium">
+                </Button>
+                <Button
+                  className="w-full px-3 py-2 rounded-lg text-sm text-primary font-medium"
+                  onClick={() => {
+                    push('register')
+                    setMobileOpen(false)
+                  }}
+                >
                   Регистрация
-                </Link>
+                </Button>
               </>
             )}
           </nav>

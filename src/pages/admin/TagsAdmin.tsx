@@ -1,28 +1,16 @@
-import { useState } from 'react'
 import { useTagsAdmin } from '@/hooks/useAdmin'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AlertCircle, Plus, Pencil, Trash2 } from 'lucide-react'
 import { getApiErrorMessage } from '@/lib/errors'
 import { AdminTabs } from '@/components/layout/AdminTabs'
+import { useModalStore } from '@/store/modal'
 import type { Tag } from '@/types/article'
 
 export function TagsAdmin() {
-  const { data, isLoading, isError, error, create, update, remove } = useTagsAdmin()
-  const [showForm, setShowForm] = useState(false)
-  const [editing, setEditing] = useState<Tag | null>(null)
-  const [name, setName] = useState('')
+  const { data, isLoading, isError, error, remove } = useTagsAdmin()
 
-  const openCreate = () => { setEditing(null); setName(''); setShowForm(true) }
-  const openEdit = (t: Tag) => { setEditing(t); setName(t.name); setShowForm(true) }
-  const closeForm = () => { setShowForm(false); setEditing(null); setName('') }
-  const submit = () => {
-    if (!name.trim()) return
-    if (editing) update.mutate({ id: editing.id, name: name.trim() }, { onSuccess: closeForm })
-    else create.mutate(name.trim(), { onSuccess: closeForm })
-  }
   const handleDelete = (t: Tag) => {
     if (window.confirm(`Удалить тег «${t.name}»?`)) remove.mutate(t.id)
   }
@@ -32,20 +20,10 @@ export function TagsAdmin() {
       <AdminTabs />
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">Теги</h1>
-        <Button size="sm" className="rounded-lg" onClick={openCreate}>
+        <Button size="sm" className="rounded-lg" onClick={() => useModalStore.getState().push('tagForm', { initial: null })}>
           <Plus className="h-4 w-4 mr-1" /> Добавить
         </Button>
       </div>
-
-      {showForm && (
-        <Card className="p-4 space-y-3">
-          <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Название тега" />
-          <div className="flex gap-2">
-            <Button onClick={submit} disabled={!name.trim()} className="rounded-lg">{editing ? 'Сохранить' : 'Создать'}</Button>
-            <Button variant="outline" onClick={closeForm} className="rounded-lg">Отмена</Button>
-          </div>
-        </Card>
-      )}
 
       {isLoading && (<div className="space-y-3">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-16 w-full rounded-xl" />)}</div>)}
       {isError && (<div className="flex items-center gap-2 text-destructive bg-destructive/10 rounded-xl p-4"><AlertCircle className="h-5 w-5" /><span>{getApiErrorMessage(error, 'Ошибка загрузки')}</span></div>)}
@@ -59,7 +37,7 @@ export function TagsAdmin() {
                 <div className="text-sm text-muted-foreground">{t.slug} · {new Date(t.created_at).toLocaleString()}</div>
               </div>
               <div className="flex gap-2">
-                <Button variant="ghost" size="icon" className="rounded-lg" aria-label="Редактировать" onClick={() => openEdit(t)}><Pencil className="h-4 w-4" /></Button>
+                <Button variant="ghost" size="icon" className="rounded-lg" aria-label="Редактировать" onClick={() => useModalStore.getState().push('tagForm', { initial: t })}><Pencil className="h-4 w-4" /></Button>
                 <Button variant="ghost" size="icon" className="rounded-lg hover:text-destructive" aria-label="Удалить" onClick={() => handleDelete(t)}><Trash2 className="h-4 w-4" /></Button>
               </div>
             </Card>

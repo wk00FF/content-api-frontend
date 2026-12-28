@@ -1,9 +1,8 @@
-import { useState } from 'react'
 import { useAuth } from '@/hooks/useAuth'
+import { useModalStore } from '@/store/modal'
 import { LikeButton } from '@/features/articles/LikeButton'
 import { useCommentLike } from '@/hooks/useLike'
 import type { Comment } from '@/types/comment'
-import { CommentForm } from './CommentForm'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Reply, Calendar } from 'lucide-react'
@@ -16,7 +15,6 @@ interface CommentItemProps {
 
 export function CommentItem({ comment, depth = 0, articleId }: CommentItemProps) {
   const { isAuthenticated } = useAuth()
-  const [replyOpen, setReplyOpen] = useState(false)
   const resolvedArticleId = articleId ?? comment.article_id
   const like = useCommentLike(resolvedArticleId, comment.id)
 
@@ -61,22 +59,18 @@ export function CommentItem({ comment, depth = 0, articleId }: CommentItemProps)
                 variant="ghost"
                 size="sm"
                 className="rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-                onClick={() => setReplyOpen((v) => !v)}
+                onClick={() =>
+                  useModalStore.getState().push('commentForm', {
+                    articleId: resolvedArticleId,
+                    parentId: comment.id,
+                  })
+                }
               >
                 <Reply className="h-3.5 w-3.5 mr-1" />
                 Ответить
               </Button>
             )}
           </div>
-          {replyOpen && (
-            <div className="mt-3">
-              <CommentForm
-                articleId={articleId ?? comment.article_id}
-                parentId={comment.id}
-                onDone={() => setReplyOpen(false)}
-              />
-            </div>
-          )}
         </div>
       </div>
       {hasReplies && (

@@ -5,7 +5,6 @@ import { useWsChannel } from '@/ws/useWs'
 import { applyArticleEvent, applyCommentEvent } from '@/ws/handlers'
 import type { WsMessage } from '@/ws/types'
 import { CommentItem } from '@/features/comments/CommentItem'
-import { CommentForm } from '@/features/comments/CommentForm'
 import { useAuth } from '@/hooks/useAuth'
 import { useModalStore } from '@/store/modal'
 import { Button } from '@/components/ui/button'
@@ -206,12 +205,19 @@ export function ArticlePage() {
           <p className="text-sm text-muted-foreground">Обсуждение статьи</p>
         </div>
         {isAuthenticated ? (
-          <CommentForm articleId={articleId} />
+          <Button
+            size="sm"
+            className="rounded-lg"
+            onClick={() => useModalStore.getState().push('commentForm', { articleId })}
+          >
+            <MessageCircle className="h-4 w-4 mr-1" />
+            Комментировать
+          </Button>
         ) : (
           <div className="rounded-2xl bg-muted/50 p-6 text-center border border-border">
             <p className="text-sm text-muted-foreground mb-3">Войдите, чтобы оставить комментарий</p>
-            <Button asChild size="sm" className="rounded-lg">
-              <Link to="/login">Войти</Link>
+            <Button size="sm" className="rounded-lg" onClick={() => useModalStore.getState().push('login')}>
+              Войти
             </Button>
           </div>
         )}

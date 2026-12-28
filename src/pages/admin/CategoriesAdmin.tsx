@@ -1,43 +1,16 @@
-import { useState } from 'react'
 import { useCategoriesAdmin } from '@/hooks/useAdmin'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AlertCircle, Plus, Pencil, Trash2 } from 'lucide-react'
 import { getApiErrorMessage } from '@/lib/errors'
 import { AdminTabs } from '@/components/layout/AdminTabs'
+import { useModalStore } from '@/store/modal'
 import type { Category } from '@/types/article'
 
 export function CategoriesAdmin() {
-  const { data, isLoading, isError, error, create, update, remove } = useCategoriesAdmin()
-  const [showForm, setShowForm] = useState(false)
-  const [editing, setEditing] = useState<Category | null>(null)
-  const [name, setName] = useState('')
+  const { data, isLoading, isError, error, remove } = useCategoriesAdmin()
 
-  const openCreate = () => {
-    setEditing(null)
-    setName('')
-    setShowForm(true)
-  }
-  const openEdit = (c: Category) => {
-    setEditing(c)
-    setName(c.name)
-    setShowForm(true)
-  }
-  const closeForm = () => {
-    setShowForm(false)
-    setEditing(null)
-    setName('')
-  }
-  const submit = () => {
-    if (!name.trim()) return
-    if (editing) {
-      update.mutate({ id: editing.id, name: name.trim() }, { onSuccess: closeForm })
-    } else {
-      create.mutate(name.trim(), { onSuccess: closeForm })
-    }
-  }
   const handleDelete = (c: Category) => {
     if (window.confirm(`Удалить категорию «${c.name}»?`)) {
       remove.mutate(c.id)
@@ -49,28 +22,10 @@ export function CategoriesAdmin() {
       <AdminTabs />
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">Категории</h1>
-        <Button size="sm" className="rounded-lg" onClick={openCreate}>
+        <Button size="sm" className="rounded-lg" onClick={() => useModalStore.getState().push('categoryForm', { initial: null })}>
           <Plus className="h-4 w-4 mr-1" /> Добавить
         </Button>
       </div>
-
-      {showForm && (
-        <Card className="p-4 space-y-3">
-          <Input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Название категории"
-          />
-          <div className="flex gap-2">
-            <Button onClick={submit} disabled={!name.trim()} className="rounded-lg">
-              {editing ? 'Сохранить' : 'Создать'}
-            </Button>
-            <Button variant="outline" onClick={closeForm} className="rounded-lg">
-              Отмена
-            </Button>
-          </div>
-        </Card>
-      )}
 
       {isLoading && (
         <div className="space-y-3">
@@ -99,7 +54,7 @@ export function CategoriesAdmin() {
                 </div>
               </div>
               <div className="flex gap-2">
-                <Button variant="ghost" size="icon" className="rounded-lg" aria-label="Редактировать" onClick={() => openEdit(c)}>
+                <Button variant="ghost" size="icon" className="rounded-lg" aria-label="Редактировать" onClick={() => useModalStore.getState().push('categoryForm', { initial: c })}>
                   <Pencil className="h-4 w-4" />
                 </Button>
                 <Button variant="ghost" size="icon" className="rounded-lg hover:text-destructive" aria-label="Удалить" onClick={() => handleDelete(c)}>
