@@ -7,6 +7,7 @@ import { AlertCircle, Trash2 } from 'lucide-react'
 import { getApiErrorMessage } from '@/lib/errors'
 import { AdminTabs } from '@/components/layout/AdminTabs'
 import type { User } from '@/types'
+import { UserAvatar } from '@/components/ui/user-avatar'
 
 export function UsersAdmin() {
   const { data, isLoading, isError, error, remove } = useUsersAdmin()
@@ -32,8 +33,10 @@ export function UsersAdmin() {
             const disabled = u.id === me?.id || u.is_superuser
             return (
               <Card key={u.id} className="p-4 flex items-center justify-between gap-4 rounded-xl border border-border transition-colors hover:bg-muted/40">
-                <div>
-                  <div className="font-medium">{u.name}</div>
+                <div className="flex items-center gap-3">
+                  <UserAvatar user={{ username: u.name, avatar_url: u.avatar_url }} size="sm" />
+                  <div>
+                    <div className="font-medium">{u.name}</div>
                   <div className="text-sm text-muted-foreground">{u.email}</div>
                   <div className="flex items-center gap-2 mt-1">
                     <span className={u.is_superuser ? 'rounded-full text-xs px-2 py-0.5 bg-primary/10 text-primary' : 'rounded-full text-xs px-2 py-0.5 bg-muted text-muted-foreground'}>
@@ -43,6 +46,7 @@ export function UsersAdmin() {
                       {u.is_active ? 'активен' : 'неактивен'}
                     </span>
                     <span className="text-xs text-muted-foreground">{new Date(u.created_at).toLocaleString()}</span>
+                  </div>
                   </div>
                 </div>
                 <Button
