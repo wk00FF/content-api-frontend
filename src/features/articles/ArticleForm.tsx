@@ -272,17 +272,6 @@ export function ArticleForm({ initial, onDone }: ArticleFormProps) {
                   className="h-40 w-full object-cover"
                 />
               </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="rounded-lg"
-                disabled={isUploadingCover}
-                onClick={() => fileInputRef.current?.click()}
-              >
-                <ImagePlus className="h-4 w-4" />
-                <span className="ml-2">Заменить обложку</span>
-              </Button>
             </div>
           )}
           {isEdit ? (
