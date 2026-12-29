@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { getApiErrorMessage } from '@/lib/errors'
+import { resolveMediaUrl } from '@/lib/media'
 import { Loader2, ImagePlus } from 'lucide-react'
 
 import { useCreateBlockNote } from '@blocknote/react'
@@ -266,7 +267,7 @@ export function ArticleForm({ initial, onDone }: ArticleFormProps) {
             <div className="space-y-2">
               <div className="overflow-hidden rounded-xl border border-border">
                 <img
-                  src={coverUrl}
+                  src={resolveMediaUrl(coverUrl) ?? undefined}
                   alt="Обложка статьи"
                   className="h-40 w-full object-cover"
                 />
