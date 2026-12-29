@@ -5,6 +5,7 @@ import { useArticleLike } from '@/hooks/useLike'
 import type { Article } from '@/types/article'
 import { UserAvatar } from '@/components/ui/user-avatar'
 import { MessageCircle } from 'lucide-react'
+import { resolveMediaUrl } from '@/lib/media'
 
 export function ArticleCard({ article }: { article: Article }) {
   const like = useArticleLike(article.id)
@@ -19,7 +20,7 @@ export function ArticleCard({ article }: { article: Article }) {
       <Card className="flex flex-col min-h-[240px] bg-card border border-border rounded-2xl overflow-hidden p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:border-primary/40">
         {article.cover_url && (
           <img
-            src={article.cover_url}
+            src={resolveMediaUrl(article.cover_url) ?? undefined}
             alt={article.title}
             className="h-40 w-full object-cover -mx-5 -mt-5 mb-3"
             loading="lazy"

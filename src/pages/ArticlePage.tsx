@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { getApiErrorMessage } from '@/lib/errors'
 import { countComments } from '@/lib/comments'
+import { resolveMediaUrl } from '@/lib/media'
 import { LikeButton } from '@/features/articles/LikeButton'
 import { useArticleLike } from '@/hooks/useLike'
 import { useDeleteArticle } from '@/hooks/useArticleMutations'
@@ -97,7 +98,7 @@ export function ArticlePage() {
       <article className="space-y-6">
         {article.cover_url && (
           <img
-            src={article.cover_url}
+            src={resolveMediaUrl(article.cover_url) ?? undefined}
             alt={article.title}
             className="w-full max-h-[400px] object-cover rounded-2xl"
             loading="lazy"
