@@ -105,7 +105,7 @@ export function ArticleForm({ initial, onDone }: ArticleFormProps) {
 
         <div className="space-y-1.5">
           <label className="text-sm font-medium">Содержание</label>
-          <div className="rounded-lg border border-border bg-background p-2">
+          <div className="rounded-lg border border-border bg-background p-2 max-h-[calc(90vh-440px)] min-h-[200px] overflow-y-auto">
             <BlockNoteView editor={editor} theme="light" formattingToolbar={false}>
               <FormattingToolbar />
             </BlockNoteView>
