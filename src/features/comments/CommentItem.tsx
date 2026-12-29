@@ -3,7 +3,7 @@ import { useModalStore } from '@/store/modal'
 import { LikeButton } from '@/features/articles/LikeButton'
 import { useCommentLike } from '@/hooks/useLike'
 import type { Comment } from '@/types/comment'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { UserAvatar } from '@/components/ui/user-avatar'
 import { Button } from '@/components/ui/button'
 import { Reply, Calendar } from 'lucide-react'
 
@@ -31,11 +31,11 @@ export function CommentItem({ comment, depth = 0, articleId }: CommentItemProps)
   return (
     <div className="space-y-3">
       <div className="flex items-start gap-3 rounded-2xl border border-border bg-card p-4">
-        <Avatar className="h-9 w-9 shrink-0 ring-1 ring-border">
-          <AvatarFallback className="bg-primary/10 text-primary text-xs font-medium">
-            {comment.user?.name?.[0]?.toUpperCase() ?? '?'}
-          </AvatarFallback>
-        </Avatar>
+        <UserAvatar
+          user={comment.user ? { username: comment.user.name, avatar_url: null } : { username: 'А' }}
+          size="sm"
+          className="shrink-0 ring-1 ring-border"
+        />
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="font-medium text-sm">

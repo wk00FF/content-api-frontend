@@ -3,7 +3,7 @@ import { Card } from '@/components/ui/card'
 import { LikeButton } from './LikeButton'
 import { useArticleLike } from '@/hooks/useLike'
 import type { Article } from '@/types/article'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { UserAvatar } from '@/components/ui/user-avatar'
 import { MessageCircle } from 'lucide-react'
 
 export function ArticleCard({ article }: { article: Article }) {
@@ -31,11 +31,10 @@ export function ArticleCard({ article }: { article: Article }) {
           {article.title}
         </h2>
         <div className="flex items-center gap-2 mb-3">
-          <Avatar className="h-7 w-7">
-            <AvatarFallback className="bg-primary/10 text-primary text-xs font-medium">
-              {article.user?.name?.[0]?.toUpperCase() ?? '?'}
-            </AvatarFallback>
-          </Avatar>
+          <UserAvatar
+            user={article.user ? { username: article.user.name, avatar_url: null } : { username: '?' }}
+            size="sm"
+          />
           <span className="text-sm text-muted-foreground">{article.user?.name ?? 'Автор'}</span>
         </div>
 
