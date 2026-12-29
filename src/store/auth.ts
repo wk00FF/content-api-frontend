@@ -8,6 +8,7 @@ type AuthState = {
   token: string | null
   isAuthenticated: boolean
   setAuth: (user: User, tokens: { access: string; refresh: string }) => void
+  setUser: (user: User) => void
   logout: () => void
   init: () => Promise<void>
 }
@@ -20,6 +21,9 @@ export const useAuthStore = create<AuthState>((set) => ({
     setTokens(tokens)
     set({ user, token: tokens.access, isAuthenticated: true })
   },
+   setUser: (user: User) => {
+     set({ user })
+   },
   logout: () => {
     clearTokens()
     set({ user: null, token: null, isAuthenticated: false })

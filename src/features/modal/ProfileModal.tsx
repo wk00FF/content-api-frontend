@@ -1,8 +1,11 @@
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { toast } from 'sonner'
-import { User as UserIcon, Lock } from 'lucide-react'
-import { updateMe, changePassword } from '@/api/users'
+import { User as UserIcon, Lock, Upload } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
+import { updateMe, changePassword, uploadAvatar } from '@/api/users'
 import { useAuth } from '@/hooks/useAuth'
+import { useAuthStore } from '@/store/auth'
+import { UserAvatar } from '@/components/ui/user-avatar'
 import { getAccessToken, getRefreshToken } from '@/lib/tokens'
 import { getApiErrorMessage } from '@/lib/errors'
 import { DialogTitle, DialogDescription } from '@/components/ui/dialog'
@@ -12,6 +15,35 @@ import { Button } from '@/components/ui/button'
 export function ProfileModal({ props: _props }: { props?: Record<string, unknown> }) {
   void _props
   const { user, setAuth } = useAuth()
+  const [uploadingAvatar, setUploadingAvatar] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
+  async function handleAvatarChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    const allowedTypes = ['image/png', 'image/jpeg', 'image/webp']
+    if (!allowedTypes.includes(file.type)) {
+      toast.error('Допустимые форматы: PNG, JPEG, WebP')
+      if (fileInputRef.current) fileInputRef.current.value = ''
+      return
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error('Размер файла должен быть не более 2 МБ')
+      if (fileInputRef.current) fileInputRef.current.value = ''
+      return
+    }
+    setUploadingAvatar(true)
+    try {
+      const updatedUser = await uploadAvatar(file)
+      useAuthStore.getState().setUser(updatedUser)
+      toast.success('Аватар обновлён')
+    } catch (error: unknown) {
+      toast.error(getApiErrorMessage(error, 'Ошибка загрузки аватара'))
+    } finally {
+      setUploadingAvatar(false)
+      if (fileInputRef.current) fileInputRef.current.value = ''
+    }
+  }
 
   // Section 1
   const [name, setName] = useState(user?.name ?? '')
@@ -74,6 +106,34 @@ export function ProfileModal({ props: _props }: { props?: Record<string, unknown
     <>
       <DialogTitle>Профиль</DialogTitle>
       <DialogDescription>Измените имя, email или пароль</DialogDescription>
+
+      <div className="mt-4 flex flex-col items-center gap-3">
+        <div className="relative cursor-pointer" onClick={() => fileInputRef.current?.click()}>
+          <UserAvatar user={user ? { username: user.name, avatar_url: user.avatar_url } : { username: '' }} size="lg" />
+          {uploadingAvatar && (
+            <div className="absolute inset-0 flex items-center justify-center bg-black/40 rounded-full">
+              <Loader2 className="h-6 w-6 animate-spin text-white" />
+            </div>
+          )}
+        </div>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          className="hidden"
+          onChange={handleAvatarChange}
+        />
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => fileInputRef.current?.click()}
+          disabled={uploadingAvatar}
+        >
+          <Upload className="h-4 w-4 mr-2" />
+          Загрузить новый
+        </Button>
+      </div>
 
       <form onSubmit={handleSaveProfile} className="mt-4 flex flex-col gap-4">
         <div className="space-y-1.5">
