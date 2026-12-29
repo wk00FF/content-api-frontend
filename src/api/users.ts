@@ -23,3 +23,12 @@ export async function updateMe(payload: { name?: string; email?: string }): Prom
 export async function changePassword(payload: { old_password: string; new_password: string }): Promise<void> {
   await apiClient.post('/users/me/password', payload)
 }
+
+export async function uploadAvatar(file: File): Promise<User> {
+  const formData = new FormData()
+  formData.append('file', file)
+  const { data } = await apiClient.post<User>('/users/me/avatar', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  })
+  return data
+}
