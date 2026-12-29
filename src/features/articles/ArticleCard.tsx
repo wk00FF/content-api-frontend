@@ -16,7 +16,7 @@ export function ArticleCard({ article }: { article: Article }) {
 
   return (
     <Link to={`/articles/${article.id}`} className="block cursor-pointer">
-      <Card className="bg-card border border-border rounded-2xl p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:border-primary/40">
+      <Card className="flex flex-col min-h-[240px] bg-card border border-border rounded-2xl p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:border-primary/40">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
             {article.category && (
@@ -40,14 +40,16 @@ export function ArticleCard({ article }: { article: Article }) {
         </div>
 
         {article.content && (
-          <div
-            className="bn-root bn-container bn-shadcn text-sm text-muted-foreground"
-            data-color-scheme="light"
-          >
+          <div className="max-h-32 overflow-hidden mb-4">
             <div
-              className="ProseMirror bn-editor bn-default-styles"
-              dangerouslySetInnerHTML={{ __html: article.content }}
-            />
+              className="bn-root bn-container bn-shadcn text-sm text-muted-foreground"
+              data-color-scheme="light"
+            >
+              <div
+                className="ProseMirror bn-editor bn-default-styles"
+                dangerouslySetInnerHTML={{ __html: article.content }}
+              />
+            </div>
           </div>
         )}
 
@@ -63,7 +65,7 @@ export function ArticleCard({ article }: { article: Article }) {
             ))}
           </div>
         )}
-        <div className="flex items-center gap-4 pt-2 border-t border-border/50">
+        <div className="mt-auto flex items-center gap-4 pt-2 border-t border-border/50">
           <LikeButton
             likesCount={article.likes_count}
             isLiked={article.is_liked}
