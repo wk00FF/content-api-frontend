@@ -45,6 +45,15 @@ export async function updateArticle(
   return data
 }
 
+export async function uploadCover(articleId: number, file: File): Promise<Article> {
+  const formData = new FormData()
+  formData.append('file', file)
+  const { data } = await apiClient.post<Article>(`/articles/${articleId}/cover`, formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  })
+  return data
+}
+
 export async function deleteArticle(id: number): Promise<void> {
   await apiClient.delete(`/articles/${id}`)
 }

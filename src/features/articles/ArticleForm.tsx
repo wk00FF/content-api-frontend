@@ -1,12 +1,17 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useCreateArticle, useUpdateArticle } from '@/hooks/useArticleMutations'
 import { useCategories } from '@/hooks/useCategories'
 import { useTags } from '@/hooks/useTags'
+import { useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
+import { uploadCover } from '@/api/articles'
 import type { Article, ArticleCreate } from '@/types/article'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
+import { getApiErrorMessage } from '@/lib/errors'
+import { Loader2, ImagePlus } from 'lucide-react'
 
 import { useCreateBlockNote } from '@blocknote/react'
 import { BlockNoteView } from '@blocknote/shadcn'
@@ -17,8 +22,12 @@ export interface ArticleFormProps {
   onDone?: () => void
 }
 
+const MAX_COVER_SIZE = 5 * 1024 * 1024
+const ALLOWED_COVER_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+
 export function ArticleForm({ initial, onDone }: ArticleFormProps) {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const isEdit = !!initial
   const [title, setTitle] = useState(initial?.title ?? '')
   const [categoryId, setCategoryId] = useState<number | null>(
@@ -27,6 +36,15 @@ export function ArticleForm({ initial, onDone }: ArticleFormProps) {
   const [tagIds, setTagIds] = useState<Set<number>>(
     new Set(initial?.tags.map((t) => t.id) ?? []),
   )
+  const [coverUrl, setCoverUrl] = useState<string | null>(initial?.cover_url ?? null)
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  const [isUploadingCover, setIsUploadingCover] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (!previewUrl) return
+    return () => URL.revokeObjectURL(previewUrl)
+  }, [previewUrl])
 
   const editor = useCreateBlockNote()
 
@@ -45,6 +63,53 @@ export function ArticleForm({ initial, onDone }: ArticleFormProps) {
 
   const createMutation = useCreateArticle()
   const updateMutation = useUpdateArticle(isEdit ? initial!.id : 0)
+
+  const uploadNewCover = async (file: File) => {
+    setIsUploadingCover(true)
+    try {
+      const updated = await uploadCover(initial!.id, file)
+      queryClient.invalidateQueries({ queryKey: ['article', initial!.id] })
+      queryClient.invalidateQueries({ queryKey: ['articles'] })
+      setCoverUrl(updated.cover_url ?? null)
+      setPreviewUrl(null)
+      toast.success('Обложка загружена')
+    } catch (error: unknown) {
+      toast.error(getApiErrorMessage(error, 'Не удалось загрузить обложку'))
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl)
+        setPreviewUrl(null)
+      }
+    } finally {
+      setIsUploadingCover(false)
+      if (fileInputRef.current) fileInputRef.current.value = ''
+    }
+  }
+
+  const handleCoverChange = (file: File | undefined) => {
+    if (!file) return
+
+    if (!ALLOWED_COVER_TYPES.includes(file.type)) {
+      toast.error('Допустимые форматы обложки: JPEG, PNG, WebP, GIF')
+      if (fileInputRef.current) fileInputRef.current.value = ''
+      return
+    }
+
+    if (file.size > MAX_COVER_SIZE) {
+      toast.error('Размер файла обложки должен быть не более 5 МБ')
+      if (fileInputRef.current) fileInputRef.current.value = ''
+      return
+    }
+
+    const url = URL.createObjectURL(file)
+    setPreviewUrl(url)
+
+    if (!isEdit) {
+      toast.info('Обложку можно добавить после создания статьи')
+      return
+    }
+
+    void uploadNewCover(file)
+  }
 
   const isPending = createMutation.isPending || updateMutation?.isPending
 
@@ -88,7 +153,7 @@ export function ArticleForm({ initial, onDone }: ArticleFormProps) {
     }
   }
 
-  const disabled = !title.trim() || isPending || isLoading
+  const disabled = !title.trim() || isPending || isLoading || isUploadingCover
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
@@ -172,6 +237,89 @@ export function ArticleForm({ initial, onDone }: ArticleFormProps) {
           )}
         </div>
 
+        <div className="space-y-2 rounded-2xl border border-border bg-muted/30 p-4">
+          <div className="flex items-center justify-between gap-2">
+            <label className="text-sm font-medium">Обложка</label>
+            {!isEdit && (
+              <span className="text-xs text-muted-foreground">
+                Добавляется после создания статьи
+              </span>
+            )}
+          </div>
+
+          {previewUrl ? (
+            <div className="relative overflow-hidden rounded-xl border border-border">
+              <img
+                src={previewUrl}
+                alt="Предпросмотр обложки"
+                className="h-40 w-full object-cover"
+              />
+              {isUploadingCover && (
+                <div className="absolute inset-0 flex items-center justify-center bg-black/40">
+                  <Loader2 className="h-6 w-6 animate-spin text-white" />
+                </div>
+              )}
+            </div>
+          ) : null}
+
+          {coverUrl && !previewUrl && (
+            <div className="space-y-2">
+              <div className="overflow-hidden rounded-xl border border-border">
+                <img
+                  src={coverUrl}
+                  alt="Обложка статьи"
+                  className="h-40 w-full object-cover"
+                />
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="rounded-lg"
+                disabled={isUploadingCover}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <ImagePlus className="h-4 w-4" />
+                <span className="ml-2">Заменить обложку</span>
+              </Button>
+            </div>
+          )}
+          {isEdit ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                className="hidden"
+                onChange={(e) => handleCoverChange(e.target.files?.[0])}
+                disabled={isUploadingCover}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="rounded-lg"
+                disabled={isUploadingCover}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                {isUploadingCover ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <ImagePlus className="h-4 w-4" />
+                )}
+                <span className="ml-2">
+                  {isUploadingCover ? 'Загрузка...' : 'Загрузить обложку'}
+                </span>
+              </Button>
+            </div>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              Обложку можно добавить, открыв статью после создания и нажав
+              «Загрузить обложку».
+            </p>
+          )}
+        </div>
+
         <div className="flex items-center gap-3 pt-4">
           <Button
             type="submit"
@@ -181,6 +329,12 @@ export function ArticleForm({ initial, onDone }: ArticleFormProps) {
           >
             {isPending ? (isEdit ? 'Сохранение...' : 'Создание...') : isEdit ? 'Сохранить' : 'Создать'}
           </Button>
+          {isEdit && isUploadingCover && (
+            <span className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Загрузка обложки...
+            </span>
+          )}
           {onDone && (
             <Button
               type="button"

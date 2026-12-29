@@ -26,6 +26,7 @@ export type Article = {
   comments: Comment[]
   likes_count: number
   is_liked: boolean
+  cover_url?: string | null
   created_at: string
   updated_at: string
 }

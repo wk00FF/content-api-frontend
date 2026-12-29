@@ -16,7 +16,15 @@ export function ArticleCard({ article }: { article: Article }) {
 
   return (
     <Link to={`/articles/${article.id}`} className="block cursor-pointer">
-      <Card className="flex flex-col min-h-[240px] bg-card border border-border rounded-2xl p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:border-primary/40">
+      <Card className="flex flex-col min-h-[240px] bg-card border border-border rounded-2xl overflow-hidden p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:border-primary/40">
+        {article.cover_url && (
+          <img
+            src={article.cover_url}
+            alt={article.title}
+            className="h-40 w-full object-cover -mx-5 -mt-5 mb-3"
+            loading="lazy"
+          />
+        )}
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
             {article.category && (

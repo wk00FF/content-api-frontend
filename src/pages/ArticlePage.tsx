@@ -95,6 +95,14 @@ export function ArticlePage() {
       </Button>
 
       <article className="space-y-6">
+        {article.cover_url && (
+          <img
+            src={article.cover_url}
+            alt={article.title}
+            className="w-full max-h-[400px] object-cover rounded-2xl"
+            loading="lazy"
+          />
+        )}
         <div className="space-y-4">
           <div className="flex items-center gap-2 flex-wrap">
             {article.category && (
