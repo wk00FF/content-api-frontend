@@ -54,7 +54,7 @@ export function ModalLayout({
       <DialogPrimitive.Content asChild>
         <motion.div
           className={cn(
-            'relative fixed left-1/2 top-1/2 w-full -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-border bg-card p-6 shadow-xl focus:outline-none',
+            'relative fixed left-1/2 top-1/2 w-full -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-border bg-card p-6 shadow-xl focus:outline-none flex flex-col max-h-[90vh]',
             sizeClass,
             isTop ? 'pointer-events-auto' : 'pointer-events-none',
           )}
@@ -77,7 +77,7 @@ export function ModalLayout({
               <X className="h-4 w-4" />
             </DialogPrimitive.Close>
           )}
-          {children}
+          <div className="flex-1 min-h-0 overflow-y-auto pr-1">{children}</div>
         </motion.div>
       </DialogPrimitive.Content>
     </>
