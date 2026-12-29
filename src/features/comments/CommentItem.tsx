@@ -32,7 +32,7 @@ export function CommentItem({ comment, depth = 0, articleId }: CommentItemProps)
     <div className="space-y-3">
       <div className="flex items-start gap-3 rounded-2xl border border-border bg-card p-4">
         <UserAvatar
-          user={comment.user ? { username: comment.user.name, avatar_url: null } : { username: 'А' }}
+          user={comment.user ? { username: comment.user.name, avatar_url: comment.user.avatar_url } : { username: '' }}
           size="sm"
           className="shrink-0 ring-1 ring-border"
         />

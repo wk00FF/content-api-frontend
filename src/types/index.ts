@@ -5,5 +5,5 @@ export type User = {
   is_active: boolean
   is_superuser: boolean
   created_at: string
-  avatar_url: string | null
+  avatar_url?: string | null
 }

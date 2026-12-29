@@ -15,7 +15,7 @@ import { LikeButton } from '@/features/articles/LikeButton'
 import { useArticleLike } from '@/hooks/useLike'
 import { useDeleteArticle } from '@/hooks/useArticleMutations'
 import { ArrowLeft, MessageCircle, AlertCircle, FileX, Calendar, Tag } from 'lucide-react'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { UserAvatar } from '@/components/ui/user-avatar'
 
 export function ArticlePage() {
   const { id } = useParams<{ id: string }>()
@@ -112,14 +112,13 @@ export function ArticlePage() {
             {article.title}
           </h1>
           <div className="flex items-center gap-3">
-            <Avatar className="h-10 w-10 ring-1 ring-border">
-              <AvatarFallback className="bg-primary/10 text-primary text-sm font-medium">
-                {article.user?.name?.[0]?.toUpperCase() ?? '?'}
-              </AvatarFallback>
-            </Avatar>
+            <UserAvatar
+          	user={article.user ? { username: article.user.name, avatar_url: article.user.avatar_url } : { username: '' }}
+          	size="lg"
+            />
             <div>
-              <p className="font-medium text-sm">{article.user?.name ?? 'Автор неизвестен'}</p>
-              <p className="text-xs text-muted-foreground">Автор</p>
+          	<p className="font-medium text-sm">{article.user?.name ?? 'Автор неизвестен'}</p>
+          	<p className="text-xs text-muted-foreground">Автор</p>
             </div>
           </div>
           {(article.user?.id === user?.id || user?.is_superuser) && (

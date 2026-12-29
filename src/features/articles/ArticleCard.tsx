@@ -32,7 +32,7 @@ export function ArticleCard({ article }: { article: Article }) {
         </h2>
         <div className="flex items-center gap-2 mb-3">
           <UserAvatar
-            user={article.user ? { username: article.user.name, avatar_url: null } : { username: '?' }}
+            user={article.user ? { username: article.user.name, avatar_url: article.user.avatar_url } : { username: '' }}
             size="sm"
           />
           <span className="text-sm text-muted-foreground">{article.user?.name ?? 'Автор'}</span>

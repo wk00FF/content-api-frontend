@@ -3,7 +3,7 @@ export type Comment = {
   text: string
   article_id: number
   user_id?: number | null
-  user?: { id: number; name: string } | null
+  user?: { id: number; name: string; avatar_url?: string | null } | null
   parent_id?: number | null
   root_id?: number | null
   depth: number
