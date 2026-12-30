@@ -299,33 +299,20 @@ export function ArticleForm({ initial, onDone }: ArticleFormProps) {
             ):(<p className="text-xs text-muted-foreground">Обложку можно добавить, открыв статью после создания и нажав «Загрузить обложку».</p>)
           }
         </div>
-        <div className="flex items-center gap-3 pt-4">
-          <Button
-            type="submit"
-            variant="default"
-            disabled={disabled}
-            className="rounded-lg"
-          >
-            {isPending ? (isEdit ? 'Сохранение...' : 'Создание...') : isEdit ? 'Сохранить' : 'Создать'}
-          </Button>
-          {isEdit && isUploadingCover && (
-            <span className="inline-flex items-center gap-2 text-sm text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              Загрузка обложки...
-            </span>
-          )}
-          {onDone && (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={onDone}
-              disabled={isPending}
-              className="rounded-lg"
-            >
-              Отмена
-            </Button>
-          )}
-        </div>
+
+          <div className="flex items-center justify-center gap-3 pt-4">
+            <Button type="submit" variant="default" disabled={disabled} className="rounded-lg">{isPending ? (isEdit ? 'Сохранение...' : 'Создание...') : isEdit ? 'Сохранить' : 'Создать'}</Button>
+            {isEdit && isUploadingCover && (
+              <span className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Загрузка обложки...
+              </span>
+            )}
+            {onDone && (
+              <Button type="button" variant="outline" onClick={onDone} disabled={isPending} className="rounded-lg">Отмена</Button>
+            )}
+          </div>
+
         </div>
       </form>
   )
