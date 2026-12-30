@@ -261,14 +261,9 @@ export function ArticleForm({ initial, onDone }: ArticleFormProps) {
               </span>
             )}
           </div>
-
           {previewUrl ? (
             <div className="relative overflow-hidden rounded-xl border border-border">
-              <img
-                src={previewUrl}
-                alt="Предпросмотр обложки"
-                className="h-40 w-full object-cover"
-              />
+              <img src={previewUrl} alt="Предпросмотр обложки" className="h-40 w-full object-cover"/>
               {isUploadingCover && (
                 <div className="absolute inset-0 flex items-center justify-center bg-black/40">
                   <Loader2 className="h-6 w-6 animate-spin text-white" />
@@ -276,65 +271,33 @@ export function ArticleForm({ initial, onDone }: ArticleFormProps) {
               )}
             </div>
           ) : null}
-
-          {coverUrl && !previewUrl && (
-            <div className="space-y-2">
-              <div className="overflow-hidden rounded-xl border border-border">
-                <img
-                  src={resolveMediaUrl(coverUrl) ?? undefined}
-                  alt="Обложка статьи"
-                  className="h-40 w-full object-cover"
-                />
+          {
+            coverUrl && !previewUrl && (
+              <div className="space-y-2">
+                <div className="overflow-hidden rounded-xl border border-border">
+                  <img src={resolveMediaUrl(coverUrl) ?? undefined} alt="Обложка статьи" className="h-40 w-full object-cover"/>
+                </div>
               </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="rounded-lg text-destructive"
-                disabled={isUploadingCover || deleteCoverMutation.isPending}
-                onClick={handleDeleteCover}
-              >
-                <Trash2 className="h-4 w-4" />
-                <span className="ml-2">Удалить обложку</span>
-              </Button>
-            </div>
-          )}
-          {isEdit ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif"
-                className="hidden"
-                onChange={(e) => handleCoverChange(e.target.files?.[0])}
-                disabled={isUploadingCover}
-              />
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="rounded-lg"
-                disabled={isUploadingCover}
-                onClick={() => fileInputRef.current?.click()}
-              >
-                {isUploadingCover ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <ImagePlus className="h-4 w-4" />
-                )}
-                <span className="ml-2">
-                  {isUploadingCover ? 'Загрузка...' : 'Загрузить обложку'}
-                </span>
-              </Button>
-            </div>
-          ) : (
-            <p className="text-xs text-muted-foreground">
-              Обложку можно добавить, открыв статью после создания и нажав
-              «Загрузить обложку».
-            </p>
-          )}
+            )
+          }
+          {
+            isEdit?(
+                <div className="flex flex-wrap items-center gap-2">
+                  <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="hidden" onChange={(e) => handleCoverChange(e.target.files?.[0])} disabled={isUploadingCover}/>
+                  <Button type="button" variant="outline" size="sm" className="rounded-lg" disabled={isUploadingCover} onClick={() => fileInputRef.current?.click()}>
+                    {isUploadingCover ? (<Loader2 className="h-4 w-4 animate-spin" />) : (<ImagePlus className="h-4 w-4" />)}
+                    <span className="ml-2">{isUploadingCover ? 'Загрузка...' : 'Загрузить обложку'}</span>
+                  </Button>
+                  {coverUrl && !previewUrl && (
+                    <Button type="button" variant="outline" size="sm" className="rounded-lg text-destructive" disabled={isUploadingCover || deleteCoverMutation.isPending} onClick={handleDeleteCover}>
+                      <Trash2 className="h-4 w-4" />
+                      <span className="ml-2">Удалить обложку</span>
+                    </Button>
+                  )}
+                </div>
+            ):(<p className="text-xs text-muted-foreground">Обложку можно добавить, открыв статью после создания и нажав «Загрузить обложку».</p>)
+          }
         </div>
-
         <div className="flex items-center gap-3 pt-4">
           <Button
             type="submit"
