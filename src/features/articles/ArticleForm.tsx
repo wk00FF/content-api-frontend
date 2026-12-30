@@ -171,26 +171,29 @@ export function ArticleForm({ initial, onDone }: ArticleFormProps) {
   const disabled = !title.trim() || isPending || isLoading || isUploadingCover
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
-        <div className="space-y-1.5">
-          <label className="text-sm font-medium">Заголовок *</label>
-          <Input
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="Введите заголовок статьи"
-            disabled={isLoading}
-            className="rounded-lg"
-          />
-        </div>
-
-        <div className="space-y-1.5">
+    <form onSubmit={handleSubmit} className="grid gap-5 md:grid-cols-[minmax(0,1fr)_320px]">
+        {/* Left column: content editor */}
+        <div className="flex flex-col min-h-0 order-2 md:order-1 space-y-1.5">
           <label className="text-sm font-medium">Содержание</label>
-          <div className="rounded-lg border border-border bg-background p-2 max-h-[calc(90vh-440px)] min-h-[200px] overflow-y-auto">
+          <div className="rounded-lg border border-border bg-background p-2 h-[calc(90vh-260px)] min-h-[320px] overflow-y-auto">
             <BlockNoteView editor={editor} theme="light" formattingToolbar={false}>
               <FormattingToolbar />
             </BlockNoteView>
           </div>
         </div>
+
+        {/* Right column: metadata */}
+        <div className="flex flex-col gap-4 order-1 md:order-2">
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium">Заголовок *</label>
+            <Input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Введите заголовок статьи"
+              disabled={isLoading}
+              className="rounded-lg"
+            />
+          </div>
         <div className="space-y-1.5">
           <label className="text-sm font-medium">Категория</label>
           <select
@@ -252,9 +255,9 @@ export function ArticleForm({ initial, onDone }: ArticleFormProps) {
           )}
         </div>
 
-        <div className="space-y-2 rounded-2xl border border-border bg-muted/30 p-4">
+        <div className="space-y-1.5 rounded-2xl border border-border bg-muted/30 p-2.5">
           <div className="flex items-center justify-between gap-2">
-            <label className="text-sm font-medium">Обложка</label>
+            <label className="text-sm font-medium mb-1">Обложка</label>
             {!isEdit && (
               <span className="text-xs text-muted-foreground">
                 Добавляется после создания статьи
@@ -263,7 +266,7 @@ export function ArticleForm({ initial, onDone }: ArticleFormProps) {
           </div>
           {previewUrl ? (
             <div className="relative overflow-hidden rounded-xl border border-border">
-              <img src={previewUrl} alt="Предпросмотр обложки" className="h-40 w-full object-cover"/>
+              <img src={previewUrl} alt="Предпросмотр обложки" className="h-24 w-full object-cover"/>
               {isUploadingCover && (
                 <div className="absolute inset-0 flex items-center justify-center bg-black/40">
                   <Loader2 className="h-6 w-6 animate-spin text-white" />
@@ -273,10 +276,8 @@ export function ArticleForm({ initial, onDone }: ArticleFormProps) {
           ) : null}
           {
             coverUrl && !previewUrl && (
-              <div className="space-y-2">
-                <div className="overflow-hidden rounded-xl border border-border">
-                  <img src={resolveMediaUrl(coverUrl) ?? undefined} alt="Обложка статьи" className="h-40 w-full object-cover"/>
-                </div>
+              <div className="overflow-hidden rounded-xl border border-border">
+                <img src={resolveMediaUrl(coverUrl) ?? undefined} alt="Обложка статьи" className="h-24 w-full object-cover"/>
               </div>
             )
           }
@@ -324,6 +325,7 @@ export function ArticleForm({ initial, onDone }: ArticleFormProps) {
               Отмена
             </Button>
           )}
+        </div>
         </div>
       </form>
   )
