@@ -5,18 +5,16 @@
 ## Открытые
 
 - [ ] `src/ws/client.ts`: относительный импорт `../lib/tokens` → `@/lib/tokens` (единообразие).
-- [ ] `src/components/ui/sonner.tsx`: пропсы `richColors`/`position` (сейчас `AppToaster` уже с `richColors`, проверить, используется ли он; `Toaster` реэкспорт — можно упростить).
-- [ ] `src/features/comments/CommentItem.tsx`: при `depth >= 5` дочерние replies рендерятся с тем же отступом (визуально не схлопывается). Бэк глубже 5 не отдаёт — не критично.
+- [ ] `src/components/ui/sonner.tsx`: `AppToaster` с `richColors`/`position` — проверить, используется ли он (сейчас реэкспорт `Toaster`), при желании упростить.
 - [ ] `src/features/articles/LikeButton.tsx`: при `isLiked` иконка красная (`text-destructive`); можно добавить плавный transition/scale.
-- [ ] Оптимизация бандла: чанк >500 kB (react-query + radix + router). Code-splitting / lazy-роуты — на будущее.
-- [ ] Нет тестов (vitest) — на будущее.
-- [ ] WS: `connect`/`close` не рефкаунтят подписчиков (закрытие соединения одним компонентом закроет всем). Сейчас одна подписка на канал — не выстреливает; при появлении второй — сделать рефкаунт.
-- [ ] `window.confirm` в админке (удаление) — заменить на диалог (`AlertDialog`/свой) для «продуктовости».
-- [ ] `AdminTabs` — вынесен в общий компонент, ок; при желании добавить `aria-current="page"` на активный таб.
-- [ ] Редактор статей (создание/редактирование/удаление через фронт) — не реализован (на бэке есть).
-- [ ] Профиль (имя/email, смена пароля) — не реализован (на бэке есть).
-- [ ] Поиск по ленте (`search`) — не реализован (на бэке есть).
+- [ ] `AdminTabs`: добавить `aria-current="page"` на активный таб (доступность).
+- [ ] Тесты: покрыты только чистые утилиты (`resolveMediaUrl`, `countComments`, `getApiErrorMessage`). Нет тестов на хуки/компоненты (нужен jsdom + @testing-library/react) и на API-клиент/WS-обработчики.
+- [ ] `ArticleForm` (альтернативный вариант — 1 колонка с аккордеоном) — пробовали, вернулись к 2 колонкам; при желании можно вернуться к аккордеону.
 - [ ] Тёмная тема — была, убрана по решению заказчика; при возврате — восстановить `.dark`-переменные в `index.css` и переключатель.
+- [ ] `index.css`: `scroll-behavior: smooth` — проверить, что на `html` (а не `body`).
+- [ ] `CommentItem`: при `depth >= 5` отступ схлопывается (сделано), но `border-l-2` всё ещё есть — при желании убрать и линию.
+- [ ] `ArticleForm` — `ALLOWED_COVER_TYPES` без gif (бэк не принимает); если бэк добавит gif — вернуть.
+- [ ] `ProfileModal` — после смены пароля старые токены не инвалидируются (зависит от бэка); при необходимости — релогин/обновление токенов.
 
 ## Закрыто
 
@@ -32,7 +30,7 @@
 - Относительные дефолты API/WS URL для same-origin за nginx.
 - Dockerfile/nginx/compose для отдельного фронт-контейнера.
 
-### UI/админка (UI-1..UI-FIX-PRIMARY, ADMIN-1)
+### UI/админка
 - Токены Tailwind v4: `@theme inline` через `hsl(var(--*))` — primary/цвета резолвятся.
 - Кнопки: `destructive`, `size="icon"`, `active:scale`, hover/focus/disabled.
 - `Card`: `border-border` без shadow по умолчанию.
@@ -42,12 +40,30 @@
 - Строки списков — `hover:bg-muted/40 transition-colors`.
 - `ArticleCard` — `hover:-translate-y-0.5 hover:shadow-md hover:border-primary/40`, бейдж категории `bg-primary/10 text-primary`.
 - `Header` — активная навигация `text-primary`, аватар `bg-primary/15 text-primary`.
-- Анимации: `fade-in`/`slide-up` (`@keyframes` на верхнем уровне), `transition-*`, `animate-pulse` (скелетоны).
-- Убраны `gradient-bg`/`gradient-text`/`glass`/`backdrop-blur` (остатки «украшательств»).
-- Админ-раздел: категории/теги/пользователи (CRUD через фронт, доступ только `is_superuser`).
+- Анимации: `fade-in`/`slide-up`, `transition-*`, `animate-pulse` (скелетоны).
+- Убраны `gradient-bg`/`gradient-text`/`glass`/`backdrop-blur`.
+- Админ-раздел: категории/теги/пользователи (CRUD через фронт, доступ `is_superuser`).
 
+### Функционал
+- Редактор статей: создание/редактирование/удаление (модалки, BlockNote HTML, категория/теги/обложка).
+- Профиль: имя/email, смена пароля, аватар (загрузка).
+- Поиск по ленте (`search`, debounce).
+- Обложки статей: загрузка/удаление, показ в ленте/статье/форме (`resolveMediaUrl`).
+- Аватары: загрузка в профиле, показ через `UserAvatar`/`resolveMediaUrl`.
+- Модалки: база (Radix Dialog + framer-motion, стек, `ModalLayout`, `ModalHost`, registry), анимации, [X], подтверждения удаления, формы (статья/логин/регистрация/комментарий/категория/тег/профиль).
+- Удаление в админке — через `confirmDelete` (модалка), не `window.confirm`.
+- `CommentForm` в модалке — `embedded` (без вложенной Card).
+- GIF убран из допустимых типов обложки (бэк не принимает).
+- Пустое состояние поиска — по `debouncedSearch`.
+- Мобильная кнопка «Написать статью» — primary (как десктоп).
+- `ProfileModal`: email с иконкой `Mail`.
+- `ThemeToggle` — удалён (тёмная тема убрана).
 
-### Дальше по плану
-- Редактор статей — создание/редактирование/удаление статьи через фронт (на бэке всё есть).
-- Профиль — имя/email, смена пароля.
-- Поиск по ленте (search в GET /articles/).
+### Техническое
+- WS рефкаунт подписчиков (`subscribers`), закрытие только при 0.
+- `CommentItem` при `depth >= 5` — отступ не растёт.
+- Code-splitting: lazy-роуты + `Suspense` fallback.
+- Vitest настроен (`npm run test`), тесты на `resolveMediaUrl`/`countComments`/`getApiErrorMessage`.
+- Fix: после закрытия модалки страница кликабельна (`Dialog open={stack.length > 0}`, сброс `pointer-events`/`aria-hidden` на `body`).
+- `resolveMediaUrl` — общий хелпер для аватаров и обложек.
+- `useDebounce`, `getApiErrorMessage`, `countComments`.
