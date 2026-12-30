@@ -12,9 +12,12 @@ export function CategoriesAdmin() {
   const { data, isLoading, isError, error, remove } = useCategoriesAdmin()
 
   const handleDelete = (c: Category) => {
-    if (window.confirm(`Удалить категорию «${c.name}»?`)) {
-      remove.mutate(c.id)
-    }
+    useModalStore.getState().push('confirmDelete', {
+      title: `Удалить категорию «${c.name}»?`,
+      description: 'Действие необратимо.',
+      confirmLabel: 'Удалить',
+      onConfirm: () => remove.mutateAsync(c.id),
+    })
   }
 
   return (

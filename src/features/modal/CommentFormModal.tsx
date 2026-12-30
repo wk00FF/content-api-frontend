@@ -26,7 +26,7 @@ export function CommentFormModal({ props }: CommentFormModalProps) {
           ? 'Оставьте короткий ответ на комментарий.'
           : 'Оставьте комментарий к статье.'}
       </DialogDescription>
-      <CommentForm articleId={articleId} parentId={parentId} onDone={pop} />
+      <CommentForm articleId={articleId} parentId={parentId} onDone={pop} embedded />
       <DialogFooter>
         <DialogClose asChild>
           <Button type="button" variant="outline" className="rounded-lg">

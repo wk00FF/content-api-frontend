@@ -13,9 +13,10 @@ interface CommentFormProps {
   articleId: number
   parentId?: number
   onDone?: () => void
+  embedded?: boolean
 }
 
-export function CommentForm({ articleId, parentId, onDone }: CommentFormProps) {
+export function CommentForm({ articleId, parentId, onDone, embedded = false }: CommentFormProps) {
   const { isAuthenticated } = useAuth()
   const queryClient = useQueryClient()
   const [text, setText] = useState('')
@@ -48,7 +49,7 @@ export function CommentForm({ articleId, parentId, onDone }: CommentFormProps) {
 
   return (
     <form
-      className="space-y-3 rounded-2xl border border-border bg-card p-4"
+      className={`space-y-3${embedded ? '' : ' rounded-2xl border border-border bg-card p-4'}`}
       onSubmit={(e) => {
         e.preventDefault()
         if (!text.trim()) return

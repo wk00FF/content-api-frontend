@@ -6,6 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { AlertCircle, Trash2 } from 'lucide-react'
 import { getApiErrorMessage } from '@/lib/errors'
 import { AdminTabs } from '@/components/layout/AdminTabs'
+import { useModalStore } from '@/store/modal'
 import type { User } from '@/types'
 import { UserAvatar } from '@/components/ui/user-avatar'
 
@@ -14,9 +15,12 @@ export function UsersAdmin() {
   const { user: me } = useAuth()
 
   const handleDelete = (u: User) => {
-    if (window.confirm(`Удалить пользователя «${u.name}» (${u.email})?`)) {
-      remove.mutate(u.id)
-    }
+    useModalStore.getState().push('confirmDelete', {
+      title: `Удалить пользователя «${u.name}» (${u.email})?`,
+      description: 'Действие необратимо.',
+      confirmLabel: 'Удалить',
+      onConfirm: () => remove.mutateAsync(u.id),
+    })
   }
 
   return (

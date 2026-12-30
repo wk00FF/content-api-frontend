@@ -183,8 +183,8 @@ export function Home() {
               <div className="flex flex-col items-center justify-center py-16 text-center">
                 <FileText className="h-12 w-12 text-muted-foreground mb-4" />
                 <h2 className="text-lg font-semibold">
-                  {search.trim()
-                    ? `По запросу «${search.trim()}» ничего не найдено`
+                  {debouncedSearch.trim()
+                    ? `По запросу «${debouncedSearch.trim()}» ничего не найдено`
                     : selectedCategoryId
                       ? 'Статей в этой категории пока нет'
                       : 'Статей пока нет'}

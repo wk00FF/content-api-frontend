@@ -24,7 +24,7 @@ export interface ArticleFormProps {
 }
 
 const MAX_COVER_SIZE = 5 * 1024 * 1024
-const ALLOWED_COVER_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+const ALLOWED_COVER_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 
 export function ArticleForm({ initial, onDone }: ArticleFormProps) {
   const navigate = useNavigate()
@@ -104,7 +104,7 @@ export function ArticleForm({ initial, onDone }: ArticleFormProps) {
     if (!file) return
 
     if (!ALLOWED_COVER_TYPES.includes(file.type)) {
-      toast.error('Допустимые форматы обложки: JPEG, PNG, WebP, GIF')
+      toast.error('Допустимые форматы обложки: JPEG, PNG, WebP')
       if (fileInputRef.current) fileInputRef.current.value = ''
       return
     }
@@ -284,7 +284,7 @@ export function ArticleForm({ initial, onDone }: ArticleFormProps) {
           {
             isEdit?(
                 <div className="flex flex-nowrap items-center gap-2">
-                  <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="hidden" onChange={(e) => handleCoverChange(e.target.files?.[0])} disabled={isUploadingCover}/>
+                  <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => handleCoverChange(e.target.files?.[0])} disabled={isUploadingCover}/>
                   <Button type="button" variant="outline" size="sm" className="rounded-lg" disabled={isUploadingCover} onClick={() => fileInputRef.current?.click()}>
                     {isUploadingCover ? (<Loader2 className="h-4 w-4 animate-spin" />) : (<ImagePlus className="h-4 w-4" />)}
                     <span className="ml-2">{isUploadingCover ? 'Загрузка...' : 'Загрузить обложку'}</span>

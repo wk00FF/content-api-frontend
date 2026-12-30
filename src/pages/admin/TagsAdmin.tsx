@@ -12,7 +12,12 @@ export function TagsAdmin() {
   const { data, isLoading, isError, error, remove } = useTagsAdmin()
 
   const handleDelete = (t: Tag) => {
-    if (window.confirm(`Удалить тег «${t.name}»?`)) remove.mutate(t.id)
+    useModalStore.getState().push('confirmDelete', {
+      title: `Удалить тег «${t.name}»?`,
+      description: 'Действие необратимо.',
+      confirmLabel: 'Удалить',
+      onConfirm: () => remove.mutateAsync(t.id),
+    })
   }
 
   return (
