@@ -171,7 +171,7 @@ export function ArticleForm({ initial, onDone }: ArticleFormProps) {
   const disabled = !title.trim() || isPending || isLoading || isUploadingCover
 
   return (
-    <form onSubmit={handleSubmit} className="grid gap-5 md:grid-cols-[minmax(0,1fr)_320px]">
+    <form onSubmit={handleSubmit} className="grid gap-3 md:grid-cols-[minmax(0,1fr)_360px]">
         {/* Left column: content editor */}
         <div className="flex flex-col min-h-0 order-2 md:order-1 space-y-1.5">
           <label className="text-sm font-medium">Содержание</label>
@@ -283,7 +283,7 @@ export function ArticleForm({ initial, onDone }: ArticleFormProps) {
           }
           {
             isEdit?(
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-nowrap items-center gap-2">
                   <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="hidden" onChange={(e) => handleCoverChange(e.target.files?.[0])} disabled={isUploadingCover}/>
                   <Button type="button" variant="outline" size="sm" className="rounded-lg" disabled={isUploadingCover} onClick={() => fileInputRef.current?.click()}>
                     {isUploadingCover ? (<Loader2 className="h-4 w-4 animate-spin" />) : (<ImagePlus className="h-4 w-4" />)}
