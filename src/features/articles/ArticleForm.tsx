@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useCreateArticle, useUpdateArticle } from '@/hooks/useArticleMutations'
+import { useCreateArticle, useDeleteCover, useUpdateArticle } from '@/hooks/useArticleMutations'
 import { useCategories } from '@/hooks/useCategories'
 import { useTags } from '@/hooks/useTags'
 import { useQueryClient } from '@tanstack/react-query'
@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { getApiErrorMessage } from '@/lib/errors'
 import { resolveMediaUrl } from '@/lib/media'
-import { Loader2, ImagePlus } from 'lucide-react'
+import { Loader2, ImagePlus, Trash2 } from 'lucide-react'
 
 import { useCreateBlockNote } from '@blocknote/react'
 import { BlockNoteView } from '@blocknote/shadcn'
@@ -64,6 +64,7 @@ export function ArticleForm({ initial, onDone }: ArticleFormProps) {
 
   const createMutation = useCreateArticle()
   const updateMutation = useUpdateArticle(isEdit ? initial!.id : 0)
+  const deleteCoverMutation = useDeleteCover(isEdit ? initial!.id : 0)
 
   const uploadNewCover = async (file: File) => {
     setIsUploadingCover(true)
@@ -83,6 +84,19 @@ export function ArticleForm({ initial, onDone }: ArticleFormProps) {
     } finally {
       setIsUploadingCover(false)
       if (fileInputRef.current) fileInputRef.current.value = ''
+    }
+  }
+
+  const handleDeleteCover = async () => {
+    if (!isEdit || !initial) return
+    try {
+      await deleteCoverMutation.mutateAsync()
+      setCoverUrl(null)
+      setPreviewUrl(null)
+      queryClient.invalidateQueries({ queryKey: ['article', initial.id] })
+      queryClient.invalidateQueries({ queryKey: ['articles'] })
+    } catch {
+      // Ошибка уже показана в onError хука
     }
   }
 
@@ -272,6 +286,17 @@ export function ArticleForm({ initial, onDone }: ArticleFormProps) {
                   className="h-40 w-full object-cover"
                 />
               </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="rounded-lg text-destructive"
+                disabled={isUploadingCover || deleteCoverMutation.isPending}
+                onClick={handleDeleteCover}
+              >
+                <Trash2 className="h-4 w-4" />
+                <span className="ml-2">Удалить обложку</span>
+              </Button>
             </div>
           )}
           {isEdit ? (

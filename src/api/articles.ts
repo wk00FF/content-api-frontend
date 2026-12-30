@@ -54,6 +54,11 @@ export async function uploadCover(articleId: number, file: File): Promise<Articl
   return data
 }
 
+export async function deleteCover(articleId: number): Promise<Article> {
+  const { data } = await apiClient.delete<Article>(`/articles/${articleId}/cover`)
+  return data
+}
+
 export async function deleteArticle(id: number): Promise<void> {
   await apiClient.delete(`/articles/${id}`)
 }

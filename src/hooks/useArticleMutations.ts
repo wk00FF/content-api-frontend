@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { createArticle, deleteArticle, updateArticle } from '@/api/articles'
+import { createArticle, deleteArticle, deleteCover, updateArticle } from '@/api/articles'
 import { getApiErrorMessage } from '@/lib/errors'
 import type { ArticleCreate } from '@/types/article'
 
@@ -46,6 +46,22 @@ export function useDeleteArticle(id: number) {
     },
     onError: (error) => {
       toast.error(getApiErrorMessage(error, 'Не удалось удалить статью'))
+    },
+  })
+}
+
+export function useDeleteCover(id: number) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: () => deleteCover(id),
+    onSuccess: () => {
+      toast.success('Обложка удалена')
+      queryClient.invalidateQueries({ queryKey: ['article', id] })
+      queryClient.invalidateQueries({ queryKey: ['articles'] })
+    },
+    onError: (error) => {
+      toast.error(getApiErrorMessage(error, 'Не удалось удалить обложку'))
     },
   })
 }
