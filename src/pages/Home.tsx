@@ -124,7 +124,7 @@ export function Home() {
             <div className="relative flex-1 min-w-[200px]">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
               <Input
-                className="pl-9 pr-9"
+                className="pl-9 pr-9 rounded-lg"
                 placeholder="Поиск по статьям..."
                 value={search}
                 onChange={(e) => handleSearchChange(e.target.value)}

@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react'
 import { toast } from 'sonner'
-import { User as UserIcon, Lock, Upload } from 'lucide-react'
+import { User as UserIcon, Lock, Upload, Mail } from 'lucide-react'
 import { Loader2 } from 'lucide-react'
 import { updateMe, changePassword, uploadAvatar } from '@/api/users'
 import { useAuth } from '@/hooks/useAuth'
@@ -155,7 +155,7 @@ export function ProfileModal({ props: _props }: { props?: Record<string, unknown
             Email
           </label>
           <div className="relative">
-            <UserIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               id="profile-email"
               type="email"

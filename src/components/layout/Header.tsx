@@ -131,11 +131,12 @@ export function Header() {
             </Link>
             {isAuthenticated && (
               <Button
+                size="sm"
                 onClick={() => {
                   useModalStore.getState().push('articleForm', { initial: null })
                   setMobileOpen(false)
                 }}
-                className="w-full px-3 py-2 rounded-lg text-sm text-primary hover:bg-muted transition-colors"
+                className="w-full rounded-lg"
               >
                 Написать статью
               </Button>
