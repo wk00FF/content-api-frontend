@@ -11,6 +11,7 @@ interface Connection {
   ws: WebSocket | null
   path: string
   listeners: Set<(msg: WsMessage) => void>
+  subscribers: number
   closedExplicitly: boolean
   reconnectAttempt: number
   reconnectTimer: ReturnType<typeof setTimeout> | null
@@ -27,6 +28,7 @@ function getOrCreate(path: string): Connection {
       ws: null,
       path,
       listeners: new Set(),
+      subscribers: 0,
       closedExplicitly: false,
       reconnectAttempt: 0,
       reconnectTimer: null,
@@ -116,6 +118,7 @@ export interface WsConnection {
 
 export function connect(path: string): WsConnection {
   const conn = getOrCreate(path)
+  conn.subscribers += 1
   conn.closedExplicitly = false
   if (!conn.ws || conn.ws.readyState === WebSocket.CLOSED) {
     openSocket(conn)
@@ -131,21 +134,25 @@ export function connect(path: string): WsConnection {
       return () => unsubscribe(cb)
     },
     close() {
-      conn.closedExplicitly = true
-      if (conn.reconnectTimer) {
-        clearTimeout(conn.reconnectTimer)
-        conn.reconnectTimer = null
-      }
-      if (conn.ws) {
-        try {
-          conn.ws.close()
-        } catch {
-          // ignore
+      conn.subscribers -= 1
+      if (conn.subscribers <= 0) {
+        conn.subscribers = 0
+        conn.closedExplicitly = true
+        if (conn.reconnectTimer) {
+          clearTimeout(conn.reconnectTimer)
+          conn.reconnectTimer = null
         }
-        conn.ws = null
+        if (conn.ws) {
+          try {
+            conn.ws.close()
+          } catch {
+            // ignore
+          }
+          conn.ws = null
+        }
+        conn.listeners.clear()
+        connections.delete(path)
       }
-      conn.listeners.clear()
-      connections.delete(path)
     },
   }
 }

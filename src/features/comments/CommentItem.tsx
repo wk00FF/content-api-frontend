@@ -74,7 +74,7 @@ export function CommentItem({ comment, depth = 0, articleId }: CommentItemProps)
         </div>
       </div>
       {hasReplies && (
-        <div className="ml-4 sm:ml-8 border-l-2 border-border pl-4 space-y-3">
+        <div className={depth >= 5 ? 'space-y-3 border-l-2 border-border pl-2' : 'ml-4 sm:ml-8 border-l-2 border-border pl-4 space-y-3'}>
           {replies.map((reply) => (
             <CommentItem
               key={reply.id}
