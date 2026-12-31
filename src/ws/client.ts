@@ -1,3 +1,4 @@
+import { createWsTicket } from '@/api/auth'
 import type { WsMessage } from './types'
 
 const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
@@ -5,6 +6,8 @@ const defaultWsUrl = `${proto}//${window.location.host}`
 const WS_URL = (import.meta.env.VITE_WS_URL as string | undefined) ?? defaultWsUrl
 const DEDUP_SIZE = 500
 const MAX_BACKOFF = 30000
+
+const USERS_PATH = '/ws/users'
 
 interface Connection {
   ws: WebSocket | null
@@ -16,6 +19,7 @@ interface Connection {
   reconnectTimer: ReturnType<typeof setTimeout> | null
   seenEventIds: Set<string>
   seenOrder: string[]
+  opening: boolean
 }
 
 const connections = new Map<string, Connection>()
@@ -33,13 +37,17 @@ function getOrCreate(path: string): Connection {
       reconnectTimer: null,
       seenEventIds: new Set(),
       seenOrder: [],
+      opening: false,
     }
     connections.set(path, conn)
   }
   return conn
 }
 
-function buildUrl(path: string): string {
+function buildUrl(path: string, ticket?: string): string {
+  if (ticket) {
+    return `${WS_URL}${path}?ticket=${encodeURIComponent(ticket)}`
+  }
   return `${WS_URL}${path}`
 }
 
@@ -69,9 +77,34 @@ function openSocket(conn: Connection) {
   if (conn.ws && (conn.ws.readyState === WebSocket.OPEN || conn.ws.readyState === WebSocket.CONNECTING)) {
     return
   }
+  if (conn.opening) return
+  const needsTicket = conn.path === USERS_PATH
+  if (needsTicket) {
+    conn.opening = true
+    createWsTicket()
+      .then((res) => {
+        conn.opening = false
+        if (conn.closedExplicitly) return
+        if (conn.subscribers <= 0) return
+        if (conn.ws && (conn.ws.readyState === WebSocket.OPEN || conn.ws.readyState === WebSocket.CONNECTING)) return
+        const ws = new WebSocket(buildUrl(conn.path, res.ticket))
+        conn.ws = ws
+        attachHandlers(conn, ws)
+      })
+      .catch(() => {
+        conn.opening = false
+        if (conn.closedExplicitly) return
+        if (conn.subscribers <= 0) return
+        scheduleReconnect(conn)
+      })
+    return
+  }
   const ws = new WebSocket(buildUrl(conn.path))
   conn.ws = ws
+  attachHandlers(conn, ws)
+}
 
+function attachHandlers(conn: Connection, ws: WebSocket) {
   ws.onopen = () => {
     conn.reconnectAttempt = 0
   }
