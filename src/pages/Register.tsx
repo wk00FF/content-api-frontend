@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -6,8 +6,9 @@ import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { login, register, getMe } from '@/api/auth'
 import { useAuthStore } from '@/store/auth'
-import { setTokens } from '@/lib/tokens'
+import { setTokens, clearTokens } from '@/lib/tokens'
 import { getApiErrorMessage } from '@/lib/errors'
+import { getAuthGeneration, incrementAuthGeneration } from '@/lib/authGeneration'
 import { Sparkles, Mail, Lock, User } from 'lucide-react'
 
 export function Register() {
@@ -19,6 +20,7 @@ export function Register() {
   const [loading, setLoading] = useState(false)
   const navigate = useNavigate()
   const setAuth = useAuthStore((state) => state.setAuth)
+  const submitLock = useRef(false)
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -39,16 +41,37 @@ export function Register() {
 
     if (hasError) return
 
+    if (submitLock.current) return
+    submitLock.current = true
     setLoading(true)
+
+    const generation = getAuthGeneration()
 
     try {
       await register({ name, email, password })
+      if (generation !== getAuthGeneration()) return
+
       const tokenResponse = await login({ email, password })
+      if (generation !== getAuthGeneration()) return
+
+      incrementAuthGeneration()
+      const newGeneration = getAuthGeneration()
       setTokens({
         access: tokenResponse.access_token,
         refresh: tokenResponse.refresh_token,
       })
-      const user = await getMe()
+
+      let user
+      try {
+        user = await getMe()
+      } catch (getMeError) {
+        if (newGeneration === getAuthGeneration()) {
+          clearTokens()
+        }
+        throw getMeError
+      }
+      if (newGeneration !== getAuthGeneration()) return
+
       setAuth(user, {
         access: tokenResponse.access_token,
         refresh: tokenResponse.refresh_token,
@@ -56,8 +79,11 @@ export function Register() {
       navigate('/')
       toast.success('Регистрация выполнена')
     } catch (error: unknown) {
-      toast.error(getApiErrorMessage(error, 'Ошибка регистрации'))
+      if (generation === getAuthGeneration()) {
+        toast.error(getApiErrorMessage(error, 'Ошибка регистрации'))
+      }
     } finally {
+      submitLock.current = false
       setLoading(false)
     }
   }
