@@ -9,7 +9,7 @@ import type { Comment } from '@/types/comment'
 import type { Page } from '@/types/pagination'
 
 // Общая очередь на articleId. Модульный уровень => общая для всех экземпляров хука.
-const articleLikeQueues = new Map<number, Promise<void>>()
+export const articleLikeQueues = new Map<number, Promise<void>>()
 
 export function enqueueArticleLike(
   articleId: number,

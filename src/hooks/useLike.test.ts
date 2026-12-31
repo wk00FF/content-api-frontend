@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { enqueueArticleLike } from './useLike'
+import { enqueueArticleLike, articleLikeQueues } from './useLike'
 
 function deferred<T>() {
   let resolve!: (value: T) => void
@@ -111,15 +111,15 @@ describe('enqueueArticleLike', () => {
     const p = enqueueArticleLike(1, async () => undefined)
     await p
     await Promise.resolve()
-    // Map не экспортирован, поэтому проверяем поведение через новую цепочку:
-    // если запись осталась, новая задача всё равно должна выполниться.
-    const p2 = enqueueArticleLike(1, async () => 'ok')
-    await expect(p2).resolves.toBe('ok')
+    expect(articleLikeQueues.has(1)).toBe(false)
   })
 
-  it('не удаляет новую очередь при очистке старой', async () => {
+  it('не удаляет новую очередь при очистке старой (гонка)', async () => {
     const first = deferred<void>()
     const second = deferred<void>()
+    const third = deferred<void>()
+
+    let cStarted = false
 
     const p1 = enqueueArticleLike(1, async () => {
       await first.promise
@@ -132,8 +132,20 @@ describe('enqueueArticleLike', () => {
     first.resolve()
     await p1
 
-    // p2 должна остаться в очереди и выполниться после p1
+    // После завершения A ставим C в очередь
+    const p3 = enqueueArticleLike(1, async () => {
+      cStarted = true
+      await third.promise
+    })
+
+    // C не должна стартовать раньше B
+    await Promise.resolve()
+    expect(cStarted).toBe(false)
+
     second.resolve()
-    await expect(p2).resolves.toBeUndefined()
+    await p2
+    third.resolve()
+    await p3
+    expect(cStarted).toBe(true)
   })
 })
