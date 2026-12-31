@@ -36,7 +36,6 @@ export type ArticleCreate = {
   content?: string
   category_id?: number
   tag_ids?: number[]
-  cover_url?: string | null
 }
 
 export type ArticleListParams = {
