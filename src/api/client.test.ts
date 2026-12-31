@@ -291,4 +291,149 @@ describe('Axios refresh interceptor — real HTTP', () => {
 
     expect(mockedSetTokens).toHaveBeenCalledWith({ access: 'new-access', refresh: 'new-refresh' })
   })
+
+  it('отсутствует access_token: не записывает токены, очищает старые, шлёт logout', async () => {
+    const refresh = deferred<AxiosResponse>()
+
+    transportHandler = async (config) => {
+      if (config.url?.includes('/auth/refresh')) {
+        return refresh.promise
+      }
+      if (!(config as InternalAxiosRequestConfig & { _retried?: boolean })._retried) {
+        ;(config as InternalAxiosRequestConfig & { _retried?: boolean })._retried = true
+        throw makeError(config, 401)
+      }
+      return makeResponse(config, { ok: true })
+    }
+
+    const p = apiClient.get('/data')
+    await tick()
+    refresh.resolve(makeResponse({ url: '/auth/refresh' } as InternalAxiosRequestConfig, { refresh_token: 'new-refresh' }))
+
+    await expect(p).rejects.toMatchObject({ response: { status: 401 } })
+    expect(mockedSetTokens).not.toHaveBeenCalled()
+    expect(mockedClearTokens).toHaveBeenCalled()
+    expect(windowMock.dispatchEvent).toHaveBeenCalledWith(expect.objectContaining({ type: 'auth:logout' }))
+  })
+
+  it('отсутствует refresh_token: не записывает токены, очищает старые, шлёт logout', async () => {
+    const refresh = deferred<AxiosResponse>()
+
+    transportHandler = async (config) => {
+      if (config.url?.includes('/auth/refresh')) {
+        return refresh.promise
+      }
+      if (!(config as InternalAxiosRequestConfig & { _retried?: boolean })._retried) {
+        ;(config as InternalAxiosRequestConfig & { _retried?: boolean })._retried = true
+        throw makeError(config, 401)
+      }
+      return makeResponse(config, { ok: true })
+    }
+
+    const p = apiClient.get('/data')
+    await tick()
+    refresh.resolve(makeResponse({ url: '/auth/refresh' } as InternalAxiosRequestConfig, { access_token: 'new-access' }))
+
+    await expect(p).rejects.toMatchObject({ response: { status: 401 } })
+    expect(mockedSetTokens).not.toHaveBeenCalled()
+    expect(mockedClearTokens).toHaveBeenCalled()
+    expect(windowMock.dispatchEvent).toHaveBeenCalledWith(expect.objectContaining({ type: 'auth:logout' }))
+  })
+
+  it('access_token пустой: не записывает токены, очищает старые, шлёт logout', async () => {
+    const refresh = deferred<AxiosResponse>()
+
+    transportHandler = async (config) => {
+      if (config.url?.includes('/auth/refresh')) {
+        return refresh.promise
+      }
+      if (!(config as InternalAxiosRequestConfig & { _retried?: boolean })._retried) {
+        ;(config as InternalAxiosRequestConfig & { _retried?: boolean })._retried = true
+        throw makeError(config, 401)
+      }
+      return makeResponse(config, { ok: true })
+    }
+
+    const p = apiClient.get('/data')
+    await tick()
+    refresh.resolve(makeResponse({ url: '/auth/refresh' } as InternalAxiosRequestConfig, { access_token: '', refresh_token: 'new-refresh' }))
+
+    await expect(p).rejects.toMatchObject({ response: { status: 401 } })
+    expect(mockedSetTokens).not.toHaveBeenCalled()
+    expect(mockedClearTokens).toHaveBeenCalled()
+    expect(windowMock.dispatchEvent).toHaveBeenCalledWith(expect.objectContaining({ type: 'auth:logout' }))
+  })
+
+  it('refresh_token пустой: не записывает токены, очищает старые, шлёт logout', async () => {
+    const refresh = deferred<AxiosResponse>()
+
+    transportHandler = async (config) => {
+      if (config.url?.includes('/auth/refresh')) {
+        return refresh.promise
+      }
+      if (!(config as InternalAxiosRequestConfig & { _retried?: boolean })._retried) {
+        ;(config as InternalAxiosRequestConfig & { _retried?: boolean })._retried = true
+        throw makeError(config, 401)
+      }
+      return makeResponse(config, { ok: true })
+    }
+
+    const p = apiClient.get('/data')
+    await tick()
+    refresh.resolve(makeResponse({ url: '/auth/refresh' } as InternalAxiosRequestConfig, { access_token: 'new-access', refresh_token: '' }))
+
+    await expect(p).rejects.toMatchObject({ response: { status: 401 } })
+    expect(mockedSetTokens).not.toHaveBeenCalled()
+    expect(mockedClearTokens).toHaveBeenCalled()
+    expect(windowMock.dispatchEvent).toHaveBeenCalledWith(expect.objectContaining({ type: 'auth:logout' }))
+  })
+
+  it('некорректный ответ не записывает токены и завершает сессию', async () => {
+    const refresh = deferred<AxiosResponse>()
+
+    transportHandler = async (config) => {
+      if (config.url?.includes('/auth/refresh')) {
+        return refresh.promise
+      }
+      if (!(config as InternalAxiosRequestConfig & { _retried?: boolean })._retried) {
+        ;(config as InternalAxiosRequestConfig & { _retried?: boolean })._retried = true
+        throw makeError(config, 401)
+      }
+      return makeResponse(config, { ok: true })
+    }
+
+    const p = apiClient.get('/data')
+    await tick()
+    refresh.resolve(makeResponse({ url: '/auth/refresh' } as InternalAxiosRequestConfig, { access_token: 123, refresh_token: null }))
+
+    await expect(p).rejects.toMatchObject({ response: { status: 401 } })
+    expect(mockedSetTokens).not.toHaveBeenCalled()
+    expect(mockedClearTokens).toHaveBeenCalled()
+    expect(windowMock.dispatchEvent).toHaveBeenCalledWith(expect.objectContaining({ type: 'auth:logout' }))
+  })
+
+  it('некорректный ответ старого поколения не затрагивает новую сессию', async () => {
+    const refresh = deferred<AxiosResponse>()
+
+    transportHandler = async (config) => {
+      if (config.url?.includes('/auth/refresh')) {
+        return refresh.promise
+      }
+      if (!(config as InternalAxiosRequestConfig & { _retried?: boolean })._retried) {
+        ;(config as InternalAxiosRequestConfig & { _retried?: boolean })._retried = true
+        throw makeError(config, 401)
+      }
+      return makeResponse(config, { ok: true })
+    }
+
+    const p = apiClient.get('/data')
+    await tick()
+    mockedIncrementAuthGeneration()
+    refresh.resolve(makeResponse({ url: '/auth/refresh' } as InternalAxiosRequestConfig, { access_token: '', refresh_token: 'new-refresh' }))
+
+    await expect(p).rejects.toMatchObject({ response: { status: 401 } })
+    expect(mockedSetTokens).not.toHaveBeenCalled()
+    expect(mockedClearTokens).not.toHaveBeenCalled()
+    expect(windowMock.dispatchEvent).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'auth:logout' }))
+  })
 })
