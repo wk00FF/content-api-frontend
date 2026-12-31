@@ -7,6 +7,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { useAuthStore } from '@/store/auth'
 import { UserAvatar } from '@/components/ui/user-avatar'
 import { getAccessToken, getRefreshToken } from '@/lib/tokens'
+import { getAuthGeneration } from '@/lib/authGeneration'
 import { getApiErrorMessage } from '@/lib/errors'
 import { DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -32,9 +33,11 @@ export function ProfileModal({ props: _props }: { props?: Record<string, unknown
       if (fileInputRef.current) fileInputRef.current.value = ''
       return
     }
+    const generation = getAuthGeneration()
     setUploadingAvatar(true)
     try {
       const updatedUser = await uploadAvatar(file)
+      if (generation !== getAuthGeneration()) return
       useAuthStore.getState().setUser(updatedUser)
       toast.success('Аватар обновлён')
     } catch (error: unknown) {
@@ -62,9 +65,11 @@ export function ProfileModal({ props: _props }: { props?: Record<string, unknown
       toast.error('Имя и email обязательны')
       return
     }
+    const generation = getAuthGeneration()
     setSavingProfile(true)
     try {
       const updated = await updateMe({ name: name.trim(), email: email.trim() })
+      if (generation !== getAuthGeneration()) return
       const access = getAccessToken()
       const refresh = getRefreshToken()
       if (access && refresh) {
