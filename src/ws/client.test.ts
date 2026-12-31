@@ -152,4 +152,68 @@ describe('ws client lifecycle', () => {
 
     b.close()
   })
+
+  it('repeated unsubscribe() is idempotent and does not affect other subscription', () => {
+    const a = connect('/ws/x')
+    const b = connect('/ws/x')
+
+    const shared = vi.fn()
+    const unsubA = a.onMessage(shared)
+    b.onMessage(shared)
+
+    vi.runAllTimers()
+    const ws = FakeWebSocket.instances[0]
+
+    unsubA()
+    unsubA()
+    unsubA()
+
+    ws.onmessage?.({ data: JSON.stringify({ type: 't', data: {}, event_id: 'e1', ts: 't' }) })
+    expect(shared).toHaveBeenCalledTimes(1)
+
+    b.close()
+    a.close()
+  })
+
+  it('multiple registrations of same callback in one subscription released by close()', () => {
+    const a = connect('/ws/x')
+    const b = connect('/ws/x')
+
+    const shared = vi.fn()
+    a.onMessage(shared)
+    a.onMessage(shared)
+    b.onMessage(shared)
+
+    vi.runAllTimers()
+    const ws = FakeWebSocket.instances[0]
+
+    ws.onmessage?.({ data: JSON.stringify({ type: 't', data: {}, event_id: 'e1', ts: 't' }) })
+    expect(shared).toHaveBeenCalledTimes(1)
+
+    a.close()
+    ws.onmessage?.({ data: JSON.stringify({ type: 't', data: {}, event_id: 'e2', ts: 't' }) })
+    expect(shared).toHaveBeenCalledTimes(2)
+
+    b.close()
+  })
+
+  it('close() after unsubscribe() does not release registration twice', () => {
+    const a = connect('/ws/x')
+    const b = connect('/ws/x')
+
+    const shared = vi.fn()
+    const unsubA = a.onMessage(shared)
+    b.onMessage(shared)
+
+    vi.runAllTimers()
+    const ws = FakeWebSocket.instances[0]
+
+    unsubA()
+    a.close()
+
+    ws.onmessage?.({ data: JSON.stringify({ type: 't', data: {}, event_id: 'e1', ts: 't' }) })
+    expect(shared).toHaveBeenCalledTimes(1)
+
+    b.close()
+  })
 })

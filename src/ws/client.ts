@@ -161,6 +161,11 @@ export interface WsConnection {
   close: () => void
 }
 
+interface Registration {
+  cb: (msg: WsMessage) => void
+  released: boolean
+}
+
 export function connect(path: string): WsConnection {
   const conn = getOrCreate(path)
   conn.subscribers += 1
@@ -170,27 +175,33 @@ export function connect(path: string): WsConnection {
   }
 
   let closed = false
-  const ownListeners = new Set<(msg: WsMessage) => void>()
+  const ownRegistrations: Registration[] = []
 
-  const unsubscribe = (cb: (msg: WsMessage) => void) => {
-    ownListeners.delete(cb)
-    releaseListener(conn, cb)
+  const releaseOne = (cb: (msg: WsMessage) => void) => {
+    const reg = ownRegistrations.find((r) => r.cb === cb && !r.released)
+    if (reg) {
+      reg.released = true
+      releaseListener(conn, cb)
+    }
   }
 
   return {
     onMessage(cb) {
-      ownListeners.add(cb)
+      ownRegistrations.push({ cb, released: false })
       conn.listenerRefs.set(cb, (conn.listenerRefs.get(cb) ?? 0) + 1)
       conn.listeners.add(cb)
-      return () => unsubscribe(cb)
+      return () => releaseOne(cb)
     },
     close() {
       if (closed) return
       closed = true
-      for (const cb of ownListeners) {
-        releaseListener(conn, cb)
+      for (const reg of ownRegistrations) {
+        if (!reg.released) {
+          reg.released = true
+          releaseListener(conn, reg.cb)
+        }
       }
-      ownListeners.clear()
+      ownRegistrations.length = 0
       conn.subscribers -= 1
       if (conn.subscribers <= 0) {
         conn.subscribers = 0
