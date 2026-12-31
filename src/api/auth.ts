@@ -25,8 +25,8 @@ export async function login(payload: LoginPayload): Promise<TokenResponse> {
   return data
 }
 
-export async function register(payload: RegisterPayload): Promise<TokenResponse> {
-  const { data } = await authClient.post<TokenResponse>('/auth/register', payload)
+export async function register(payload: RegisterPayload): Promise<User> {
+  const { data } = await authClient.post<User>('/auth/register', payload)
   return data
 }
 

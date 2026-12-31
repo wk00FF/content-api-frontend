@@ -1,8 +1,9 @@
 import { apiClient } from './client'
 import type { User } from '@/types'
+import type { Page } from '@/types/pagination'
 
-export async function listUsers(): Promise<User[]> {
-  const { data } = await apiClient.get<User[]>('/users/')
+export async function listUsers(): Promise<Page<User>> {
+  const { data } = await apiClient.get<Page<User>>('/users/')
   return data
 }
 

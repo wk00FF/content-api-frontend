@@ -11,6 +11,7 @@ import { listTags, createTag, updateTag, deleteTag } from '@/api/tags'
 import { listUsers, deleteUser } from '@/api/users'
 import type { Category, Tag } from '@/types/article'
 import type { User } from '@/types'
+import type { Page } from '@/types/pagination'
 
 export function useCategoriesAdmin() {
   const queryClient = useQueryClient()
@@ -88,7 +89,7 @@ export function useTagsAdmin() {
 
 export function useUsersAdmin() {
   const queryClient = useQueryClient()
-  const query = useQuery<User[]>({
+  const query = useQuery<Page<User>>({
     queryKey: ['users'],
     queryFn: listUsers,
   })

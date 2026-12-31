@@ -30,10 +30,10 @@ export function UsersAdmin() {
 
       {isLoading && (<div className="space-y-3">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-16 w-full rounded-xl" />)}</div>)}
       {isError && (<div className="flex items-center gap-2 text-destructive bg-destructive/10 rounded-xl p-4"><AlertCircle className="h-5 w-5" /><span>{getApiErrorMessage(error, 'Ошибка загрузки')}</span></div>)}
-      {!isLoading && !isError && (data?.length ?? 0) === 0 && (<p className="text-muted-foreground">Пользователей нет</p>)}
-      {!isLoading && !isError && (data?.length ?? 0) > 0 && (
+      {!isLoading && !isError && (data?.items?.length ?? 0) === 0 && (<p className="text-muted-foreground">Пользователей нет</p>)}
+      {!isLoading && !isError && (data?.items?.length ?? 0) > 0 && (
         <div className="space-y-3">
-          {data!.map((u) => {
+          {data!.items.map((u) => {
             const disabled = u.id === me?.id || u.is_superuser
             return (
               <Card key={u.id} className="p-4 flex items-center justify-between gap-4 rounded-xl border border-border transition-colors hover:bg-muted/40">
