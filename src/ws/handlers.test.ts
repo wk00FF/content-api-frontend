@@ -165,14 +165,19 @@ describe('applyArticleEvent', () => {
   })
 
   it('article_deleted with active observer refetches and ends in error state', async () => {
-    const qc = new QueryClient()
+    const qc = new QueryClient({
+      defaultOptions: {
+        queries: { retry: false },
+      },
+    })
     qc.setQueryData(['article', 1], { id: 1, title: 'X' })
     qc.setQueryData(['article-comments', 1], [{ id: 10, text: 'comment' }])
+    const queryFn = vi.fn(async () => {
+      throw new Error('404')
+    })
     const observer = new QueryObserver(qc, {
       queryKey: ['article', 1],
-      queryFn: async () => {
-        throw new Error('404')
-      },
+      queryFn,
     })
     const unsubscribe = observer.subscribe(() => {})
     const msg: WsMessage = {
@@ -182,12 +187,16 @@ describe('applyArticleEvent', () => {
       ts: '2026-01-01T00:00:00Z',
     }
     applyArticleEvent(qc, 1, msg)
-    // дождаться завершения refetch
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    await vi.waitFor(() => {
+      expect(observer.getCurrentResult().isError).toBe(true)
+    })
     const state = observer.getCurrentResult()
     expect(state.isError).toBe(true)
-    // TanStack Query сохраняет старые данные при ошибке refetch,
-    // но компонент показывает ошибку (isError), а не данные.
+    // старые данные статьи сохраняются в кеше при ошибке refetch
+    expect(qc.getQueryData(['article', 1])).toEqual({ id: 1, title: 'X' })
+    // queryFn был вызван повторно (refetch после invalidateQueries)
+    expect(queryFn).toHaveBeenCalled()
+    // кеш комментариев удалён
     expect(qc.getQueryData(['article-comments', 1])).toBeUndefined()
     unsubscribe()
   })
