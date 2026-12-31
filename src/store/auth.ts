@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import type { User } from '@/types'
 import { getAccessToken, getRefreshToken, setTokens, clearTokens } from '@/lib/tokens'
 import { getMe } from '@/api/auth'
+import { getAuthGeneration, incrementAuthGeneration } from '@/lib/authGeneration'
 
 type AuthState = {
   user: User | null
@@ -14,17 +15,13 @@ type AuthState = {
   init: () => Promise<void>
 }
 
-// Счётчик поколений: инкрементируется при каждом init/setAuth/logout,
-// чтобы устаревший результат getMe() не перезаписывал более новое состояние.
-let initGeneration = 0
-
 export const useAuthStore = create<AuthState>((set) => ({
   user: null,
   token: null,
   isAuthenticated: false,
   isInitialized: false,
   setAuth: (user: User, tokens: { access: string; refresh: string }) => {
-    initGeneration++
+    incrementAuthGeneration()
     setTokens(tokens)
     set({ user, token: tokens.access, isAuthenticated: true, isInitialized: true })
   },
@@ -32,17 +29,18 @@ export const useAuthStore = create<AuthState>((set) => ({
     set({ user })
   },
   logout: () => {
-    initGeneration++
+    incrementAuthGeneration()
     clearTokens()
     set({ user: null, token: null, isAuthenticated: false, isInitialized: true })
   },
   init: async () => {
-    const generation = ++initGeneration
+    const generation = getAuthGeneration() + 1
+    incrementAuthGeneration()
     const access = getAccessToken()
     const refresh = getRefreshToken()
 
     if (!access || !refresh) {
-      if (generation === initGeneration) {
+      if (generation === getAuthGeneration()) {
         set({ user: null, token: null, isAuthenticated: false, isInitialized: true })
       }
       return
@@ -50,10 +48,10 @@ export const useAuthStore = create<AuthState>((set) => ({
 
     try {
       const user = await getMe()
-      if (generation !== initGeneration) return
+      if (generation !== getAuthGeneration()) return
       set({ user, token: access, isAuthenticated: true, isInitialized: true })
     } catch {
-      if (generation !== initGeneration) return
+      if (generation !== getAuthGeneration()) return
       // Если запрос профиля завершился ошибкой после обработки интерцептором — токены очищаются, пользователь выходит из системы
       clearTokens()
       set({ user: null, token: null, isAuthenticated: false, isInitialized: true })

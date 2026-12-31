@@ -1,5 +1,6 @@
 import axios, { type AxiosInstance, type InternalAxiosRequestConfig } from 'axios'
 import { getAccessToken, getRefreshToken, clearTokens, setTokens } from '@/lib/tokens'
+import { getAuthGeneration } from '@/lib/authGeneration'
 
 const AUTH_ENDPOINTS = ['/auth/login', '/auth/refresh', '/auth/register']
 
@@ -22,6 +23,7 @@ export const authClient: AxiosInstance = axios.create({
 
 let isRefreshing = false
 let refreshPromise: Promise<string | null> | null = null
+let refreshGeneration = 0
 
 // Request interceptor: добавляем Bearer токен
 apiClient.interceptors.request.use(
@@ -75,23 +77,37 @@ apiClient.interceptors.response.use(
       }
 
       isRefreshing = true
+      const capturedGeneration = getAuthGeneration()
+      refreshGeneration = capturedGeneration
       refreshPromise = (async () => {
         try {
           const { data } = await authClient.post<{ access_token: string; refresh_token: string }>(
             '/auth/refresh',
             { refresh_token: refreshToken },
           )
+          // Проверяем, что поколение авторизации не изменилось (logout/setAuth)
+          if (getAuthGeneration() !== capturedGeneration) {
+            // Устаревший refresh: не записываем токены, не очищаем, не шлём logout
+            return null
+          }
           const { access_token, refresh_token } = data
           setTokens({ access: access_token, refresh: refresh_token })
           originalRequest.headers.Authorization = `Bearer ${access_token}`
           return access_token
         } catch {
+          // Если поколение изменилось — не трогаем токены новой сессии и не шлём logout
+          if (getAuthGeneration() !== capturedGeneration) {
+            return null
+          }
           clearTokens()
           window.dispatchEvent(new CustomEvent('auth:logout'))
           return null
         } finally {
-          isRefreshing = false
-          refreshPromise = null
+          // Сбрасываем состояние только если это тот же refresh-запрос
+          if (refreshGeneration === capturedGeneration) {
+            isRefreshing = false
+            refreshPromise = null
+          }
         }
       })()
 
