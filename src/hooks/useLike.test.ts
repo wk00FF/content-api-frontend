@@ -1,288 +1,127 @@
-import { describe, expect, it } from 'vitest'
-import { enqueueArticleLike, articleLikeQueues, enqueueCommentLike, commentLikeQueues } from './useLike'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { createElement } from 'react'
+import { renderToString } from 'react-dom/server'
+import { useAuthStore } from '@/store/auth'
+import type { Comment } from '@/types/comment'
+import { likeComment, unlikeComment } from '@/api/comments'
+import { useCommentLike } from './useLike'
 
-function deferred<T>() {
-  let resolve!: (value: T) => void
-  let reject!: (reason?: unknown) => void
-  const promise = new Promise<T>((res, rej) => {
-    resolve = res
-    reject = rej
-  })
-  return { promise, resolve, reject }
+vi.mock('@/api/comments', () => ({
+  likeComment: vi.fn(),
+  unlikeComment: vi.fn(),
+}))
+
+const mockedLikeComment = vi.mocked(likeComment)
+const mockedUnlikeComment = vi.mocked(unlikeComment)
+
+const articleId = 1
+const commentId = 10
+
+const initialComments: Comment[] = [
+  {
+    id: commentId,
+    text: 'Комментарий',
+    article_id: articleId,
+    depth: 0,
+    likes_count: 3,
+    is_liked: false,
+    replies: [],
+    created_at: '2024-01-01T00:00:00Z',
+    updated_at: '2024-01-01T00:00:00Z',
+  },
+]
+
+function setAuthenticated(isAuthenticated: boolean) {
+  if (isAuthenticated) {
+    useAuthStore.setState({
+      user: { id: 1, name: 'User', email: 'user@test.com', is_active: true, is_superuser: false, created_at: '2024-01-01T00:00:00Z' } as never,
+      token: 'access',
+      isAuthenticated: true,
+      isInitialized: true,
+    })
+  } else {
+    useAuthStore.setState({
+      user: null,
+      token: null,
+      isAuthenticated: false,
+      isInitialized: true,
+    })
+  }
 }
 
-describe('enqueueArticleLike', () => {
-  it('выполняет задачи последовательно', async () => {
-    const order: string[] = []
-    const first = deferred<void>()
-    const second = deferred<void>()
+describe('useCommentLike: авторизационный барьер', () => {
+  let queryClient: QueryClient
 
-    const p1 = enqueueArticleLike(1, async () => {
-      order.push('first:start')
-      await first.promise
-      order.push('first:end')
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockedLikeComment.mockResolvedValue({ likes_count: 4, is_liked: true } as never)
+    mockedUnlikeComment.mockResolvedValue({ likes_count: 2, is_liked: false } as never)
+
+    queryClient = new QueryClient({
+      defaultOptions: {
+        queries: { retry: false },
+        mutations: { retry: false },
+      },
     })
-    const p2 = enqueueArticleLike(1, async () => {
-      order.push('second:start')
-      await second.promise
-      order.push('second:end')
-    })
-
-    await Promise.resolve()
-    expect(order).toEqual(['first:start'])
-
-    first.resolve()
-    await p1
-    expect(order).toEqual(['first:start', 'first:end'])
-
-    second.resolve()
-    await p2
-    expect(order).toEqual([
-      'first:start',
-      'first:end',
-      'second:start',
-      'second:end',
-    ])
+    queryClient.setQueryData<Comment[]>(['article-comments', articleId], initialComments)
+    setAuthenticated(false)
   })
 
-  it('продолжает очередь после ошибки и сохраняет ошибку конкретной задачи', async () => {
-    const order: string[] = []
-    const first = deferred<void>()
-    const second = deferred<void>()
-
-    const p1 = enqueueArticleLike(1, async () => {
-      order.push('first:start')
-      await first.promise
-      throw new Error('first failed')
-    })
-    const p2 = enqueueArticleLike(1, async () => {
-      order.push('second:start')
-      await second.promise
-      order.push('second:end')
-    })
-
-    await Promise.resolve()
-    first.reject(new Error('first failed'))
-    await expect(p1).rejects.toThrow('first failed')
-
-    await Promise.resolve()
-    expect(order).toEqual(['first:start', 'second:start'])
-
-    second.resolve()
-    await p2
-    expect(order).toEqual([
-      'first:start',
-      'second:start',
-      'second:end',
-    ])
+  afterEach(() => {
+    queryClient.clear()
   })
 
-  it('не блокирует разные articleId', async () => {
-    const order: string[] = []
-    const first = deferred<void>()
-    const second = deferred<void>()
+  function getHook() {
+    let hookResult: ReturnType<typeof useCommentLike> | null = null
+    function Component() {
+      hookResult = useCommentLike(articleId, commentId)
+      return null
+    }
+    renderToString(
+      createElement(QueryClientProvider, { client: queryClient }, createElement(Component)),
+    )
+    return hookResult!
+  }
 
-    const p1 = enqueueArticleLike(1, async () => {
-      order.push('article1:start')
-      await first.promise
-      order.push('article1:end')
-    })
-    const p2 = enqueueArticleLike(2, async () => {
-      order.push('article2:start')
-      await second.promise
-      order.push('article2:end')
-    })
+  it('не запускает optimistic update и не вызывает API при isAuthenticated=false', () => {
+    const hook = getHook()
+    const before = queryClient.getQueryData<Comment[]>(['article-comments', articleId])
 
-    await Promise.resolve()
-    expect(order).toEqual(['article1:start', 'article2:start'])
+    expect(() => hook.mutate(true)).not.toThrow()
 
-    first.resolve()
-    second.resolve()
-    await Promise.all([p1, p2])
-    expect(order).toEqual([
-      'article1:start',
-      'article2:start',
-      'article1:end',
-      'article2:end',
-    ])
+    expect(mockedLikeComment).not.toHaveBeenCalled()
+    expect(mockedUnlikeComment).not.toHaveBeenCalled()
+    expect(queryClient.getQueryData<Comment[]>(['article-comments', articleId])).toEqual(before)
   })
 
-  it('очищает Map после завершения последней задачи', async () => {
-    const p = enqueueArticleLike(1, async () => undefined)
-    await p
-    await Promise.resolve()
-    expect(articleLikeQueues.has(1)).toBe(false)
+  it('mutate не создаёт unhandled rejection при isAuthenticated=false', async () => {
+    const hook = getHook()
+
+    const unhandled: unknown[] = []
+    const onUnhandled = (reason: unknown) => {
+      unhandled.push(reason)
+    }
+    const nodeProcess = globalThis as unknown as { process?: { on: (event: string, handler: (reason: unknown) => void) => void; off: (event: string, handler: (reason: unknown) => void) => void } }
+    nodeProcess.process?.on('unhandledRejection', onUnhandled)
+
+    try {
+      expect(() => hook.mutate(true)).not.toThrow()
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      expect(unhandled).toEqual([])
+    } finally {
+      nodeProcess.process?.off('unhandledRejection', onUnhandled)
+    }
   })
 
-  it('не удаляет новую очередь при очистке старой (гонка)', async () => {
-    const first = deferred<void>()
-    const second = deferred<void>()
-    const third = deferred<void>()
+  it('mutateAsync возвращает rejected Promise при isAuthenticated=false', async () => {
+    const hook = getHook()
 
-    let cStarted = false
+    const promise = hook.mutateAsync(true)
 
-    const p1 = enqueueArticleLike(1, async () => {
-      await first.promise
-    })
-    const p2 = enqueueArticleLike(1, async () => {
-      await second.promise
-    })
-
-    await Promise.resolve()
-    first.resolve()
-    await p1
-
-    // После завершения A ставим C в очередь
-    const p3 = enqueueArticleLike(1, async () => {
-      cStarted = true
-      await third.promise
-    })
-
-    // C не должна стартовать раньше B
-    await Promise.resolve()
-    expect(cStarted).toBe(false)
-
-    second.resolve()
-    await p2
-    third.resolve()
-    await p3
-    expect(cStarted).toBe(true)
-  })
-})
-
-describe('enqueueCommentLike', () => {
-  it('выполняет задачи последовательно', async () => {
-    const order: string[] = []
-    const first = deferred<void>()
-    const second = deferred<void>()
-
-    const p1 = enqueueCommentLike(1, async () => {
-      order.push('first:start')
-      await first.promise
-      order.push('first:end')
-    })
-    const p2 = enqueueCommentLike(1, async () => {
-      order.push('second:start')
-      await second.promise
-      order.push('second:end')
-    })
-
-    await Promise.resolve()
-    expect(order).toEqual(['first:start'])
-
-    first.resolve()
-    await p1
-    expect(order).toEqual(['first:start', 'first:end'])
-
-    second.resolve()
-    await p2
-    expect(order).toEqual([
-      'first:start',
-      'first:end',
-      'second:start',
-      'second:end',
-    ])
-  })
-
-  it('продолжает очередь после ошибки', async () => {
-    const order: string[] = []
-    const first = deferred<void>()
-    const second = deferred<void>()
-
-    const p1 = enqueueCommentLike(1, async () => {
-      order.push('first:start')
-      await first.promise
-      throw new Error('first failed')
-    })
-    const p2 = enqueueCommentLike(1, async () => {
-      order.push('second:start')
-      await second.promise
-      order.push('second:end')
-    })
-
-    await Promise.resolve()
-    first.reject(new Error('first failed'))
-    await expect(p1).rejects.toThrow('first failed')
-
-    await Promise.resolve()
-    expect(order).toEqual(['first:start', 'second:start'])
-
-    second.resolve()
-    await p2
-    expect(order).toEqual([
-      'first:start',
-      'second:start',
-      'second:end',
-    ])
-  })
-
-  it('не блокирует разные commentId', async () => {
-    const order: string[] = []
-    const first = deferred<void>()
-    const second = deferred<void>()
-
-    const p1 = enqueueCommentLike(1, async () => {
-      order.push('comment1:start')
-      await first.promise
-      order.push('comment1:end')
-    })
-    const p2 = enqueueCommentLike(2, async () => {
-      order.push('comment2:start')
-      await second.promise
-      order.push('comment2:end')
-    })
-
-    await Promise.resolve()
-    expect(order).toEqual(['comment1:start', 'comment2:start'])
-
-    first.resolve()
-    second.resolve()
-    await Promise.all([p1, p2])
-    expect(order).toEqual([
-      'comment1:start',
-      'comment2:start',
-      'comment1:end',
-      'comment2:end',
-    ])
-  })
-
-  it('очищает Map после завершения последней задачи', async () => {
-    const p = enqueueCommentLike(1, async () => undefined)
-    await p
-    await Promise.resolve()
-    expect(commentLikeQueues.has(1)).toBe(false)
-  })
-
-  it('не удаляет новую очередь при очистке старой (гонка)', async () => {
-    const first = deferred<void>()
-    const second = deferred<void>()
-    const third = deferred<void>()
-
-    let cStarted = false
-
-    const p1 = enqueueCommentLike(1, async () => {
-      await first.promise
-    })
-    const p2 = enqueueCommentLike(1, async () => {
-      await second.promise
-    })
-
-    await Promise.resolve()
-    first.resolve()
-    await p1
-
-    const p3 = enqueueCommentLike(1, async () => {
-      cStarted = true
-      await third.promise
-    })
-
-    await Promise.resolve()
-    expect(cStarted).toBe(false)
-
-    second.resolve()
-    await p2
-    third.resolve()
-    await p3
-    expect(cStarted).toBe(true)
+    await expect(promise).rejects.toThrow('not authenticated')
+    expect(mockedLikeComment).not.toHaveBeenCalled()
+    expect(mockedUnlikeComment).not.toHaveBeenCalled()
+    expect(queryClient.getQueryData<Comment[]>(['article-comments', articleId])).toEqual(initialComments)
   })
 })
