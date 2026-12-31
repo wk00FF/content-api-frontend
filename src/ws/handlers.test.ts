@@ -147,6 +147,51 @@ describe('applyArticleEvent', () => {
     expect(data.title).toBe('New')
     expect(data.is_liked).toBe(true)
   })
+
+  it('article_deleted removes article and comments caches for the same id', () => {
+    const qc = new QueryClient()
+    qc.setQueryData(['article', 1], { id: 1, title: 'X' })
+    qc.setQueryData(['article-comments', 1], [{ id: 10, text: 'comment' }])
+    const msg: WsMessage = {
+      type: 'article_deleted',
+      data: { id: 1 },
+      event_id: 'e10',
+      ts: '2026-01-01T00:00:00Z',
+    }
+    applyArticleEvent(qc, 1, msg)
+    expect(qc.getQueryData(['article', 1])).toBeUndefined()
+    expect(qc.getQueryData(['article-comments', 1])).toBeUndefined()
+  })
+
+  it('article_deleted with another id does not touch current article cache', () => {
+    const qc = new QueryClient()
+    qc.setQueryData(['article', 1], { id: 1, title: 'Current' })
+    qc.setQueryData(['article-comments', 1], [{ id: 10, text: 'comment' }])
+    const msg: WsMessage = {
+      type: 'article_deleted',
+      data: { id: 2 },
+      event_id: 'e11',
+      ts: '2026-01-01T00:00:00Z',
+    }
+    applyArticleEvent(qc, 1, msg)
+    expect(qc.getQueryData(['article', 1])).toEqual({ id: 1, title: 'Current' })
+    expect(qc.getQueryData(['article-comments', 1])).toEqual([{ id: 10, text: 'comment' }])
+  })
+
+  it('article_deleted without id clears current article cache', () => {
+    const qc = new QueryClient()
+    qc.setQueryData(['article', 1], { id: 1, title: 'X' })
+    qc.setQueryData(['article-comments', 1], [{ id: 10, text: 'comment' }])
+    const msg: WsMessage = {
+      type: 'article_deleted',
+      data: {},
+      event_id: 'e12',
+      ts: '2026-01-01T00:00:00Z',
+    }
+    applyArticleEvent(qc, 1, msg)
+    expect(qc.getQueryData(['article', 1])).toBeUndefined()
+    expect(qc.getQueryData(['article-comments', 1])).toBeUndefined()
+  })
 })
 
 describe('applyCommentEvent', () => {

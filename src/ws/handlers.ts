@@ -93,6 +93,16 @@ export function applyArticleEvent(queryClient: QueryClient, articleId: number, m
   const type = msg.type
   const data = msg.data as Record<string, unknown>
 
+  if (type === 'article_deleted') {
+    const id = (data?.id ?? data?.article_id ?? (data?.article as Record<string, unknown>)?.id) as number
+    if (id !== undefined && id !== articleId) return
+    // Удаляем кеш статьи и связанных комментариев, чтобы страница
+    // корректно перешла в состояние «статья не найдена».
+    queryClient.removeQueries({ queryKey: ['article', articleId] })
+    queryClient.removeQueries({ queryKey: ['article-comments', articleId] })
+    return
+  }
+
   if (type === 'article_updated') {
     const article = (data?.article ?? data) as Partial<Article>
     if (article?.id !== undefined && article.id !== articleId) return
