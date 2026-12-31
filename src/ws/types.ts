@@ -18,6 +18,16 @@ export interface WsMessage<T = unknown> {
   ts: string
 }
 
+export function isWsMessage(value: unknown): value is WsMessage {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return false
+  const obj = value as Record<string, unknown>
+  if (typeof obj.type !== 'string' || obj.type.trim() === '') return false
+  if (obj.data === null || typeof obj.data !== 'object' || Array.isArray(obj.data)) return false
+  if (typeof obj.event_id !== 'string' || obj.event_id.trim() === '') return false
+  if (typeof obj.ts !== 'string' || obj.ts.trim() === '') return false
+  return true
+}
+
 export interface ArticleLite {
   id: number
   title?: string

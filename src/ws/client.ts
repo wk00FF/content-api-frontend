@@ -1,4 +1,5 @@
 import { createWsTicket } from '@/api/auth'
+import { isWsMessage } from './types'
 import type { WsMessage } from './types'
 
 const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
@@ -114,14 +115,14 @@ function attachHandlers(conn: Connection, ws: WebSocket) {
   }
 
   ws.onmessage = (event) => {
-    let parsed: WsMessage
+    let parsed: unknown
     try {
-      parsed = JSON.parse(event.data) as WsMessage
+      parsed = JSON.parse(event.data)
     } catch {
       return
     }
-    if (!parsed || typeof parsed !== 'object') return
-    if (parsed.event_id && !markSeen(conn, parsed.event_id)) return
+    if (!isWsMessage(parsed)) return
+    if (!markSeen(conn, parsed.event_id)) return
     for (const cb of conn.listeners) {
       try {
         cb(parsed)
