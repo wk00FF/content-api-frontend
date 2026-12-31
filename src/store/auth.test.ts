@@ -78,6 +78,10 @@ describe('auth store race condition', () => {
     const oldUser = makeUser(1, 'old@example.com')
     const newUser = makeUser(2, 'new@example.com')
 
+    // Есть токены, иначе init() выйдет сразу, не вызвав getMe()
+    localStorage.setItem('access_token', 'access-old')
+    localStorage.setItem('refresh_token', 'refresh-old')
+
     // getMe() задерживаем намеренно
     let resolveGetMe!: (user: User) => void
     const getMePromise = new Promise<User>((resolve) => {
@@ -109,6 +113,10 @@ describe('auth store race condition', () => {
   it('устаревший результат init() не перезаписывает состояние после logout()', async () => {
     const oldUser = makeUser(1, 'old@example.com')
 
+    // Есть токены, иначе init() выйдет сразу, не вызвав getMe()
+    localStorage.setItem('access_token', 'access-old')
+    localStorage.setItem('refresh_token', 'refresh-old')
+
     let resolveGetMe!: (user: User) => void
     const getMePromise = new Promise<User>((resolve) => {
       resolveGetMe = resolve
@@ -136,9 +144,18 @@ describe('auth store race condition', () => {
   it('init() с ошибкой getMe() не перезаписывает состояние после setAuth()', async () => {
     const newUser = makeUser(2, 'new@example.com')
 
-    mockedGetMe.mockRejectedValue(new Error('Unauthorized'))
+    // Есть токены, иначе init() выйдет сразу, не вызвав getMe()
+    localStorage.setItem('access_token', 'access-old')
+    localStorage.setItem('refresh_token', 'refresh-old')
 
-    // Запускаем init() — getMe() упадёт с ошибкой
+    // getMe() задерживаем управляемым Promise, который потом отклоняется
+    let rejectGetMe!: (err: Error) => void
+    const getMePromise = new Promise<User>((_resolve, reject) => {
+      rejectGetMe = reject
+    })
+    mockedGetMe.mockImplementation(() => getMePromise)
+
+    // Запускаем init() — getMe() ещё не завершён
     const initPromise = useAuthStore.getState().init()
 
     // Пока getMe() висит, вызываем setAuth()
@@ -149,18 +166,27 @@ describe('auth store race condition', () => {
 
     expect(useAuthStore.getState().user).toEqual(newUser)
 
+    // Отклоняем старый getMe() — ошибка не должна сбросить состояние
+    rejectGetMe(new Error('Unauthorized'))
     await initPromise
 
-    // Ошибка старого init() не должна сбросить состояние
     expect(useAuthStore.getState().user).toEqual(newUser)
     expect(useAuthStore.getState().isAuthenticated).toBe(true)
   })
 
-  it('init() без токенов не перезаписывает состояние после setAuth()', async () => {
+  it('logout() во время выполняющегося init() не отменяется устаревшим getMe()', async () => {
+    const oldUser = makeUser(1, 'old@example.com')
     const newUser = makeUser(2, 'new@example.com')
 
-    // Нет токенов в localStorage — init() должен сразу завершиться
-    localStorage.clear()
+    // Есть токены, иначе init() выйдет сразу, не вызвав getMe()
+    localStorage.setItem('access_token', 'access-old')
+    localStorage.setItem('refresh_token', 'refresh-old')
+
+    let resolveGetMe!: (user: User) => void
+    const getMePromise = new Promise<User>((resolve) => {
+      resolveGetMe = resolve
+    })
+    mockedGetMe.mockImplementation(() => getMePromise)
 
     // Сначала устанавливаем авторизацию
     useAuthStore.getState().setAuth(newUser, {
@@ -170,15 +196,7 @@ describe('auth store race condition', () => {
 
     expect(useAuthStore.getState().user).toEqual(newUser)
 
-    // Теперь вызываем init() — токены уже есть (setAuth их положил),
-    // но getMe() задерживаем
-    let resolveGetMe!: (user: User) => void
-    const getMePromise = new Promise<User>((resolve) => {
-      resolveGetMe = resolve
-    })
-    mockedGetMe.mockImplementation(() => getMePromise)
-
-    const oldUser = makeUser(1, 'old@example.com')
+    // Теперь вызываем init() — getMe() задерживаем
     const initPromise = useAuthStore.getState().init()
 
     // Пока getMe() висит, выходим
