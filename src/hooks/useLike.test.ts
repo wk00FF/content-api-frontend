@@ -9,6 +9,7 @@ import { likeComment, unlikeComment } from '@/api/comments'
 import { likeArticle, unlikeArticle } from '@/api/articles'
 import { useArticleLike } from './useLike'
 import { useCommentLike } from './useLike'
+import { toast } from 'sonner'
 
 vi.mock('@/api/comments', () => ({
   likeComment: vi.fn(),
@@ -259,6 +260,37 @@ describe('useCommentLike: race-condition смены сессии', () => {
     expect(mockedLikeComment).toHaveBeenCalledTimes(1)
     expect(queryClient.getQueryData<Comment[]>(['article-comments', articleId])).toEqual(initialComments)
     expect(invalidateSpy).not.toHaveBeenCalled()
+
+    invalidateSpy.mockRestore()
+  })
+
+  it('ошибка API после mutateAsync(true): кеш не изменился, invalidateQueries и toast.error не вызывались', async () => {
+    const hook = getHook()
+
+    const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries').mockImplementation(() => Promise.resolve())
+    vi.spyOn(toast, 'error')
+
+    const deferred: { reject: (reason: unknown) => void } = { reject: () => {} }
+    mockedLikeComment.mockImplementation(() =>
+      new Promise<never>((_resolve, reject) => {
+        deferred.reject = reject
+      }),
+    )
+
+    const promise = hook.mutateAsync(true)
+
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    incrementAuthGeneration()
+
+    deferred.reject(new Error('API error'))
+
+    await expect(promise).rejects.toThrow()
+
+    expect(mockedLikeComment).toHaveBeenCalledTimes(1)
+    expect(queryClient.getQueryData<Comment[]>(['article-comments', articleId])).toEqual(initialComments)
+    expect(invalidateSpy).not.toHaveBeenCalled()
+    expect(toast.error).not.toHaveBeenCalled()
 
     invalidateSpy.mockRestore()
   })
