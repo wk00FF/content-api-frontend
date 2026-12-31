@@ -87,6 +87,10 @@ function openSocket(conn: Connection) {
         if (conn.closedExplicitly) return
         if (conn.subscribers <= 0) return
         if (conn.ws && (conn.ws.readyState === WebSocket.OPEN || conn.ws.readyState === WebSocket.CONNECTING)) return
+        if (typeof res?.ticket !== 'string' || res.ticket.trim() === '') {
+          scheduleReconnect(conn)
+          return
+        }
         const ws = new WebSocket(buildUrl(conn.path, res.ticket))
         conn.ws = ws
         attachHandlers(conn, ws)
