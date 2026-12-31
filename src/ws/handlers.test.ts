@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { QueryClient } from '@tanstack/react-query'
-import { applyArticleListEvent, applyArticleEvent } from './handlers'
+import { applyArticleListEvent, applyArticleEvent, applyCommentEvent } from './handlers'
 import type { WsMessage } from './types'
 
 describe('applyArticleListEvent', () => {
@@ -116,5 +116,55 @@ describe('applyArticleEvent', () => {
     applyArticleEvent(qc, 1, msg)
     const data = qc.getQueryData(['article', 1]) as { cover_url: string | null }
     expect(data.cover_url).toBeNull()
+  })
+
+  it('article_updated preserves cached is_liked in list cache', () => {
+    const qc = new QueryClient()
+    qc.setQueryData(['articles', { limit: 10 }], { items: [{ id: 1, title: 'Old', is_liked: true }], total: 1 })
+    const msg: WsMessage = {
+      type: 'article_updated',
+      data: { id: 1, title: 'New', is_liked: false },
+      event_id: 'e8',
+      ts: '2026-01-01T00:00:00Z',
+    }
+    applyArticleListEvent(qc, msg)
+    const data = qc.getQueryData(['articles', { limit: 10 }]) as { items: { title: string; is_liked: boolean }[] }
+    expect(data.items[0].title).toBe('New')
+    expect(data.items[0].is_liked).toBe(true)
+  })
+
+  it('article_updated preserves cached is_liked in article cache', () => {
+    const qc = new QueryClient()
+    qc.setQueryData(['article', 1], { id: 1, title: 'Old', is_liked: true })
+    const msg: WsMessage = {
+      type: 'article_updated',
+      data: { id: 1, title: 'New', is_liked: false },
+      event_id: 'e9',
+      ts: '2026-01-01T00:00:00Z',
+    }
+    applyArticleEvent(qc, 1, msg)
+    const data = qc.getQueryData(['article', 1]) as { title: string; is_liked: boolean }
+    expect(data.title).toBe('New')
+    expect(data.is_liked).toBe(true)
+  })
+})
+
+describe('applyCommentEvent', () => {
+  it('comment_updated preserves cached is_liked and updates other fields', () => {
+    const qc = new QueryClient()
+    qc.setQueryData(['article-comments', 1], [
+      { id: 1, text: 'Old', likes_count: 0, is_liked: true, replies: [], depth: 0, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z' },
+    ])
+    const msg: WsMessage = {
+      type: 'comment_updated',
+      data: { id: 1, text: 'New', likes_count: 5, is_liked: false },
+      event_id: 'e10',
+      ts: '2026-01-01T00:00:00Z',
+    }
+    applyCommentEvent(qc, 1, msg)
+    const data = qc.getQueryData(['article-comments', 1]) as { id: number; text: string; likes_count: number; is_liked: boolean }[]
+    expect(data[0].text).toBe('New')
+    expect(data[0].likes_count).toBe(5)
+    expect(data[0].is_liked).toBe(true)
   })
 })

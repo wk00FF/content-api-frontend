@@ -27,7 +27,21 @@ export function applyArticleListEvent(queryClient: QueryClient, msg: WsMessage):
     return
   }
 
-  if (type === 'article_updated' || type === 'article_cover_updated') {
+  if (type === 'article_updated') {
+    const article = (data?.article ?? data) as Partial<Article>
+    if (article?.id === undefined) return
+    updateArticleListCaches(queryClient, (d) => {
+      const idx = d.items.findIndex((a) => a.id === article.id)
+      if (idx === -1) return d
+      const items = [...d.items]
+      const prev = items[idx]
+      items[idx] = { ...prev, ...article, is_liked: prev.is_liked }
+      return { ...d, items }
+    })
+    return
+  }
+
+  if (type === 'article_cover_updated') {
     const article = (data?.article ?? data) as Partial<Article>
     if (article?.id === undefined) return
     updateArticleListCaches(queryClient, (d) => {
@@ -79,7 +93,17 @@ export function applyArticleEvent(queryClient: QueryClient, articleId: number, m
   const type = msg.type
   const data = msg.data as Record<string, unknown>
 
-  if (type === 'article_updated' || type === 'article_cover_updated') {
+  if (type === 'article_updated') {
+    const article = (data?.article ?? data) as Partial<Article>
+    if (article?.id !== undefined && article.id !== articleId) return
+    queryClient.setQueryData(['article', articleId], (old: Article | undefined) => {
+      if (!old) return old
+      return { ...old, ...article, is_liked: old.is_liked }
+    })
+    return
+  }
+
+  if (type === 'article_cover_updated') {
     const article = (data?.article ?? data) as Partial<Article>
     if (article?.id !== undefined && article.id !== articleId) return
     queryClient.setQueryData(['article', articleId], (old: Article | undefined) => (old ? { ...old, ...article } : old))
@@ -175,7 +199,9 @@ export function applyCommentEvent(queryClient: QueryClient, articleId: number, m
         queryClient.invalidateQueries({ queryKey: ['article-comments', articleId] })
         return old
       }
-      return updateCommentRecursive(old, comment.id, (c) => ({ ...c, ...comment }))
+      return updateCommentRecursive(old, comment.id, (c) => {
+        return { ...c, ...comment, is_liked: c.is_liked }
+      })
     }
     if (type === 'comment_deleted') {
       const id = (data?.id ?? data?.comment_id ?? (data?.comment as Record<string, unknown>)?.id) as number
