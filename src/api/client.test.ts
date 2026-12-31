@@ -1,6 +1,7 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import type { AxiosResponse, InternalAxiosRequestConfig } from 'axios'
 
-// Мокаем window для node-окружения
 const windowMock = {
   dispatchEvent: vi.fn(),
   addEventListener: vi.fn(),
@@ -10,11 +11,11 @@ Object.defineProperty(globalThis, 'window', { value: windowMock, writable: true 
 
 import { getAuthGeneration, incrementAuthGeneration } from '@/lib/authGeneration'
 import { getAccessToken, getRefreshToken, setTokens, clearTokens } from '@/lib/tokens'
-import { authClient } from '@/api/client'
+import { apiClient, authClient } from '@/api/client'
 
 vi.mock('@/lib/authGeneration', () => ({
   getAuthGeneration: vi.fn(() => 0),
-  incrementAuthGeneration: vi.fn(),
+  incrementAuthGeneration: vi.fn(() => 1),
   resetAuthGeneration: vi.fn(),
 }))
 
@@ -25,108 +26,269 @@ vi.mock('@/lib/tokens', () => ({
   clearTokens: vi.fn(),
 }))
 
-const mockedGetAuthGeneration = getAuthGeneration as ReturnType<typeof vi.fn>
-const mockedIncrementAuthGeneration = incrementAuthGeneration as ReturnType<typeof vi.fn>
-const mockedGetAccessToken = getAccessToken as ReturnType<typeof vi.fn>
-const mockedGetRefreshToken = getRefreshToken as ReturnType<typeof vi.fn>
-const mockedSetTokens = setTokens as ReturnType<typeof vi.fn>
-const mockedClearTokens = clearTokens as ReturnType<typeof vi.fn>
+const mockedGetAuthGeneration = getAuthGeneration as any
+const mockedIncrementAuthGeneration = incrementAuthGeneration as any
+const mockedGetAccessToken = getAccessToken as any
+const mockedGetRefreshToken = getRefreshToken as any
+const mockedSetTokens = setTokens as any
+const mockedClearTokens = clearTokens as any
 
-const authPostSpy = vi.spyOn(authClient, 'post')
+function makeResponse(config: InternalAxiosRequestConfig, data: unknown = {}, status = 200): AxiosResponse {
+  return { data, status, statusText: 'OK', headers: {}, config } as AxiosResponse
+}
+
+function makeError(config: InternalAxiosRequestConfig, status = 401) {
+  const err = new Error('Request failed') as Error & { config: InternalAxiosRequestConfig; response: AxiosResponse; isAxiosError: boolean }
+  err.config = config
+  err.response = { status, data: {}, headers: {}, config } as AxiosResponse
+  err.isAxiosError = true
+  return err
+}
+
+type Transport = (config: InternalAxiosRequestConfig) => Promise<AxiosResponse> | AxiosResponse
+
+let transportHandler: Transport
+
+function installAdapter(instance: any) {
+  instance.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
+    return transportHandler(config)
+  }
+}
+
+function deferred<T>() {
+  let resolve!: (value: T) => void
+  let reject!: (reason?: any) => void
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res
+    reject = rej
+  })
+  return { promise, resolve, reject }
+}
+
+function tick() {
+  return new Promise((r) => setTimeout(r, 0))
+}
 
 beforeEach(() => {
   vi.resetAllMocks()
   mockedGetAuthGeneration.mockReturnValue(0)
+  mockedIncrementAuthGeneration.mockImplementation(() => {
+    const next = mockedGetAuthGeneration() + 1
+    mockedGetAuthGeneration.mockReturnValue(next)
+    return next
+  })
   mockedGetAccessToken.mockReturnValue('access-old')
   mockedGetRefreshToken.mockReturnValue('refresh-old')
   windowMock.dispatchEvent.mockClear()
-  windowMock.addEventListener.mockClear()
+  installAdapter(apiClient)
+  installAdapter(authClient)
+  transportHandler = async (config) => makeResponse(config, {})
 })
 
 afterEach(() => {
   vi.restoreAllMocks()
 })
 
-type TokenPair = { access: string; refresh: string }
+describe('Axios refresh interceptor — real HTTP', () => {
+  it('параллельные 401 одного поколения используют общий refresh', async () => {
+    const refresh = deferred<AxiosResponse>()
+    let refreshCalls = 0
 
-describe('Axios refresh interceptor', () => {
-  it('refresh завершился после logout — старые токены не записываются', async () => {
-    mockedGetAuthGeneration.mockReturnValue(1)
-    const captured = getAuthGeneration()
+    transportHandler = async (config) => {
+      if (config.url?.includes('/auth/refresh')) {
+        refreshCalls += 1
+        return refresh.promise
+      }
+      if (!(config as InternalAxiosRequestConfig & { _retried?: boolean })._retried) {
+        ;(config as InternalAxiosRequestConfig & { _retried?: boolean })._retried = true
+        throw makeError(config, 401)
+      }
+      return makeResponse(config, { ok: true })
+    }
 
-    let resolveRefresh!: (v: unknown) => void
-    const refreshPromise = new Promise<unknown>((resolve) => { resolveRefresh = resolve })
-    authPostSpy.mockImplementation(() => refreshPromise as never)
+    const p1 = apiClient.get('/data1')
+    const p2 = apiClient.get('/data2')
 
-    mockedIncrementAuthGeneration.mockImplementation(() => { mockedGetAuthGeneration.mockReturnValue(2) })
-    incrementAuthGeneration()
+    await tick()
+    expect(refreshCalls).toBe(1)
 
-    resolveRefresh({ data: { access_token: 'new-access', refresh_token: 'new-refresh' } })
-    await refreshPromise.catch(() => null)
+    refresh.resolve(makeResponse({ url: '/auth/refresh' } as InternalAxiosRequestConfig, { access_token: 'new-access', refresh_token: 'new-refresh' }))
+    const [r1, r2] = await Promise.all([p1, p2])
 
-    const wroteNew = mockedSetTokens.mock.calls.some((c: unknown[]) => (c[0] as TokenPair)?.access === 'new-access')
-    expect(wroteNew).toBe(false)
-    expect(getAuthGeneration()).not.toBe(captured)
+    expect(r1.data).toEqual({ ok: true })
+    expect(r2.data).toEqual({ ok: true })
+    expect(refreshCalls).toBe(1)
+    expect(mockedSetTokens).toHaveBeenCalledWith({ access: 'new-access', refresh: 'new-refresh' })
   })
 
-  it('refresh завершился после setAuth — новые токены не перезаписываются', async () => {
-    mockedGetAuthGeneration.mockReturnValue(1)
-    const captured = getAuthGeneration()
+  it('logout во время refresh: старый refresh не записывает токены', async () => {
+    const refresh = deferred<AxiosResponse>()
+    let refreshCalls = 0
 
-    let resolveRefresh!: (v: unknown) => void
-    const refreshPromise = new Promise<unknown>((resolve) => { resolveRefresh = resolve })
-    authPostSpy.mockImplementation(() => refreshPromise as never)
+    transportHandler = async (config) => {
+      if (config.url?.includes('/auth/refresh')) {
+        refreshCalls += 1
+        return refresh.promise
+      }
+      if (!(config as InternalAxiosRequestConfig & { _retried?: boolean })._retried) {
+        ;(config as InternalAxiosRequestConfig & { _retried?: boolean })._retried = true
+        throw makeError(config, 401)
+      }
+      return makeResponse(config, { ok: true })
+    }
 
-    mockedIncrementAuthGeneration.mockImplementation(() => { mockedGetAuthGeneration.mockReturnValue(2) })
-    incrementAuthGeneration()
+    const p = apiClient.get('/data')
+    await tick()
+    expect(refreshCalls).toBe(1)
 
-    resolveRefresh({ data: { access_token: 'stale-access', refresh_token: 'stale-refresh' } })
-    await refreshPromise.catch(() => null)
+    mockedIncrementAuthGeneration()
+    refresh.resolve(makeResponse({ url: '/auth/refresh' } as InternalAxiosRequestConfig, { access_token: 'stale', refresh_token: 'stale-r' }))
 
-    const wroteStale = mockedSetTokens.mock.calls.some((c: unknown[]) => (c[0] as TokenPair)?.access === 'stale-access')
-    expect(wroteStale).toBe(false)
-    expect(getAuthGeneration()).not.toBe(captured)
+    await expect(p).rejects.toMatchObject({ response: { status: 401 } })
+    expect(mockedSetTokens).not.toHaveBeenCalledWith({ access: 'stale', refresh: 'stale-r' })
   })
 
-  it('ошибка устаревшего refresh не очищает токены новой сессии и не шлёт auth:logout', async () => {
-    mockedGetAuthGeneration.mockReturnValue(1)
-    const captured = getAuthGeneration()
+  it('setAuth во время refresh: новые токены не перезаписываются', async () => {
+    const refresh = deferred<AxiosResponse>()
+    let refreshCalls = 0
 
-    let rejectRefresh!: (e: unknown) => void
-    const refreshPromise = new Promise<unknown>((_r, rej) => { rejectRefresh = rej })
-    authPostSpy.mockImplementation(() => refreshPromise as never)
+    transportHandler = async (config) => {
+      if (config.url?.includes('/auth/refresh')) {
+        refreshCalls += 1
+        return refresh.promise
+      }
+      if (!(config as InternalAxiosRequestConfig & { _retried?: boolean })._retried) {
+        ;(config as InternalAxiosRequestConfig & { _retried?: boolean })._retried = true
+        throw makeError(config, 401)
+      }
+      return makeResponse(config, { ok: true })
+    }
 
-    mockedIncrementAuthGeneration.mockImplementation(() => { mockedGetAuthGeneration.mockReturnValue(2) })
-    incrementAuthGeneration()
+    const p = apiClient.get('/data')
+    await tick()
+    expect(refreshCalls).toBe(1)
 
-    rejectRefresh(new Error('expired'))
-    await refreshPromise.catch(() => null)
+    mockedIncrementAuthGeneration()
+    refresh.resolve(makeResponse({ url: '/auth/refresh' } as InternalAxiosRequestConfig, { access_token: 'stale', refresh_token: 'stale-r' }))
 
+    await expect(p).rejects.toMatchObject({ response: { status: 401 } })
+    expect(mockedSetTokens).not.toHaveBeenCalledWith({ access: 'stale', refresh: 'stale-r' })
+  })
+
+  it('ошибка устаревшего refresh не очищает токены и не шлёт logout', async () => {
+    const refresh = deferred<AxiosResponse>()
+    let refreshCalls = 0
+
+    transportHandler = async (config) => {
+      if (config.url?.includes('/auth/refresh')) {
+        refreshCalls += 1
+        return refresh.promise
+      }
+      if (!(config as InternalAxiosRequestConfig & { _retried?: boolean })._retried) {
+        ;(config as InternalAxiosRequestConfig & { _retried?: boolean })._retried = true
+        throw makeError(config, 401)
+      }
+      return makeResponse(config, { ok: true })
+    }
+
+    const p = apiClient.get('/data')
+    await tick()
+    expect(refreshCalls).toBe(1)
+
+    mockedIncrementAuthGeneration()
+    refresh.reject(new Error('expired'))
+
+    await expect(p).rejects.toMatchObject({ response: { status: 401 } })
     expect(mockedClearTokens).not.toHaveBeenCalled()
-    expect(windowMock.dispatchEvent).not.toHaveBeenCalled()
-    expect(getAuthGeneration()).not.toBe(captured)
+    expect(windowMock.dispatchEvent).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'auth:logout' }))
   })
 
-  it('finally старого refresh не сбрасывает состояние более нового refresh', async () => {
-    mockedGetAuthGeneration.mockReturnValue(1)
-    const firstGen = getAuthGeneration()
+  it('старый refresh завершается после запуска нового — состояние не сбрасывается', async () => {
+    const firstRefresh = deferred<AxiosResponse>()
+    const secondRefresh = deferred<AxiosResponse>()
+    let refreshCalls = 0
 
-    mockedIncrementAuthGeneration.mockImplementation(() => { mockedGetAuthGeneration.mockReturnValue(2) })
-    incrementAuthGeneration()
-    const secondGen = getAuthGeneration()
+    transportHandler = async (config) => {
+      if (config.url?.includes('/auth/refresh')) {
+        refreshCalls += 1
+        return refreshCalls === 1 ? firstRefresh.promise : secondRefresh.promise
+      }
+      if (!(config as InternalAxiosRequestConfig & { _retried?: boolean })._retried) {
+        ;(config as InternalAxiosRequestConfig & { _retried?: boolean })._retried = true
+        throw makeError(config, 401)
+      }
+      return makeResponse(config, { ok: true })
+    }
 
-    expect(firstGen).not.toBe(secondGen)
+    const p1 = apiClient.get('/data1')
+    await tick()
+    expect(refreshCalls).toBe(1)
+
+    mockedIncrementAuthGeneration()
+    const p2 = apiClient.get('/data2')
+    await tick()
+    expect(refreshCalls).toBe(2)
+
+    firstRefresh.resolve(makeResponse({ url: '/auth/refresh' } as InternalAxiosRequestConfig, { access_token: 'stale', refresh_token: 'stale-r' }))
+    secondRefresh.resolve(makeResponse({ url: '/auth/refresh' } as InternalAxiosRequestConfig, { access_token: 'new', refresh_token: 'new-r' }))
+
+    await expect(p1).rejects.toMatchObject({ response: { status: 401 } })
+    await expect(p2).resolves.toMatchObject({ data: { ok: true } })
+    expect(mockedSetTokens).toHaveBeenCalledWith({ access: 'new', refresh: 'new-r' })
   })
 
-  it('старый refresh выполняется, setAuth, новый 401 не присоединяется к устаревшему refresh', async () => {
-    mockedGetAuthGeneration.mockReturnValue(1)
+  it('новый 401 после setAuth не присоединяется к старому refresh', async () => {
+    const oldRefresh = deferred<AxiosResponse>()
+    const newRefresh = deferred<AxiosResponse>()
+    let refreshCalls = 0
 
-    const oldRefresh = new Promise<unknown>((resolve) => { void resolve })
-    authPostSpy.mockImplementation(() => oldRefresh as never)
+    transportHandler = async (config) => {
+      if (config.url?.includes('/auth/refresh')) {
+        refreshCalls += 1
+        return refreshCalls === 1 ? oldRefresh.promise : newRefresh.promise
+      }
+      if (!(config as InternalAxiosRequestConfig & { _retried?: boolean })._retried) {
+        ;(config as InternalAxiosRequestConfig & { _retried?: boolean })._retried = true
+        throw makeError(config, 401)
+      }
+      return makeResponse(config, { ok: true })
+    }
 
-    mockedIncrementAuthGeneration.mockImplementation(() => { mockedGetAuthGeneration.mockReturnValue(2) })
-    incrementAuthGeneration()
+    const p1 = apiClient.get('/data1')
+    await tick()
+    expect(refreshCalls).toBe(1)
 
-    expect((mockedGetAuthGeneration as () => number)()).toBe(2)
+    mockedIncrementAuthGeneration()
+    const p2 = apiClient.get('/data2')
+    await tick()
+    expect(refreshCalls).toBe(2)
+
+    oldRefresh.resolve(makeResponse({ url: '/auth/refresh' } as InternalAxiosRequestConfig, { access_token: 'stale', refresh_token: 'stale-r' }))
+    newRefresh.resolve(makeResponse({ url: '/auth/refresh' } as InternalAxiosRequestConfig, { access_token: 'new', refresh_token: 'new-r' }))
+
+    await expect(p1).rejects.toMatchObject({ response: { status: 401 } })
+    await expect(p2).resolves.toMatchObject({ data: { ok: true } })
+    expect(mockedSetTokens).toHaveBeenCalledWith({ access: 'new', refresh: 'new-r' })
+  })
+
+  it('после завершения всех запросов состояние не заблокировано (повторный 401 работает)', async () => {
+    transportHandler = async (config) => {
+      if (config.url?.includes('/auth/refresh')) {
+        return makeResponse({ url: '/auth/refresh' } as InternalAxiosRequestConfig, { access_token: 'new-access', refresh_token: 'new-refresh' })
+      }
+      if (!(config as InternalAxiosRequestConfig & { _retried?: boolean })._retried) {
+        ;(config as InternalAxiosRequestConfig & { _retried?: boolean })._retried = true
+        throw makeError(config, 401)
+      }
+      return makeResponse(config, { ok: true })
+    }
+
+    const r1 = await apiClient.get('/data1')
+    expect(r1.data).toEqual({ ok: true })
+
+    const r2 = await apiClient.get('/data2')
+    expect(r2.data).toEqual({ ok: true })
+
+    expect(mockedSetTokens).toHaveBeenCalledWith({ access: 'new-access', refresh: 'new-refresh' })
   })
 })
