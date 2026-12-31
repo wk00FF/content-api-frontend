@@ -40,11 +40,23 @@ export function applyArticleListEvent(queryClient: QueryClient, msg: WsMessage):
     return
   }
 
-  if (type === 'article_deleted' || type === 'article_cover_deleted') {
+  if (type === 'article_deleted') {
     const id = (data?.id ?? data?.article_id ?? (data?.article as Record<string, unknown>)?.id) as number
     updateArticleListCaches(queryClient, (d) => {
       if (!d.items.some((a) => a.id === id)) return d
       return { ...d, items: d.items.filter((a) => a.id !== id), total: Math.max(0, (d.total ?? d.items.length) - 1) }
+    })
+    return
+  }
+
+  if (type === 'article_cover_deleted') {
+    const id = (data?.id ?? data?.article_id ?? (data?.article as Record<string, unknown>)?.id) as number
+    updateArticleListCaches(queryClient, (d) => {
+      const idx = d.items.findIndex((a) => a.id === id)
+      if (idx === -1) return d
+      const items = [...d.items]
+      items[idx] = { ...items[idx], cover_url: null }
+      return { ...d, items }
     })
     return
   }

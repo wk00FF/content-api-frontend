@@ -72,7 +72,7 @@ describe('applyArticleListEvent', () => {
     expect(data.items[0].cover_url).toBe('/media/cover.jpg')
   })
 
-  it('article_cover_deleted removes item from list cache', () => {
+  it('article_cover_deleted sets cover_url to null in list cache', () => {
     const qc = new QueryClient()
     qc.setQueryData(['articles', { limit: 10 }], { items: [{ id: 1, title: 'X', cover_url: '/media/cover.jpg' }], total: 1 })
     const msg: WsMessage = {
@@ -82,8 +82,10 @@ describe('applyArticleListEvent', () => {
       ts: '2026-01-01T00:00:00Z',
     }
     applyArticleListEvent(qc, msg)
-    const data = qc.getQueryData(['articles', { limit: 10 }]) as { items: unknown[]; total: number }
-    expect(data.items).toHaveLength(0)
+    const data = qc.getQueryData(['articles', { limit: 10 }]) as { items: { cover_url: string | null }[]; total: number }
+    expect(data.items).toHaveLength(1)
+    expect(data.items[0].cover_url).toBeNull()
+    expect(data.total).toBe(1)
   })
 })
 
