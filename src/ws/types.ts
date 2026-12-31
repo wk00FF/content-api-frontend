@@ -2,6 +2,8 @@ export type WsEventType =
   | 'article_created'
   | 'article_updated'
   | 'article_deleted'
+  | 'article_cover_updated'
+  | 'article_cover_deleted'
   | 'comment_created'
   | 'comment_updated'
   | 'comment_deleted'

@@ -27,8 +27,9 @@ export function applyArticleListEvent(queryClient: QueryClient, msg: WsMessage):
     return
   }
 
-  if (type === 'article_updated') {
-    const article = (data?.article ?? data) as Article
+  if (type === 'article_updated' || type === 'article_cover_updated') {
+    const article = (data?.article ?? data) as Partial<Article>
+    if (article?.id === undefined) return
     updateArticleListCaches(queryClient, (d) => {
       const idx = d.items.findIndex((a) => a.id === article.id)
       if (idx === -1) return d
@@ -39,7 +40,7 @@ export function applyArticleListEvent(queryClient: QueryClient, msg: WsMessage):
     return
   }
 
-  if (type === 'article_deleted') {
+  if (type === 'article_deleted' || type === 'article_cover_deleted') {
     const id = (data?.id ?? data?.article_id ?? (data?.article as Record<string, unknown>)?.id) as number
     updateArticleListCaches(queryClient, (d) => {
       if (!d.items.some((a) => a.id === id)) return d
@@ -66,10 +67,17 @@ export function applyArticleEvent(queryClient: QueryClient, articleId: number, m
   const type = msg.type
   const data = msg.data as Record<string, unknown>
 
-  if (type === 'article_updated') {
+  if (type === 'article_updated' || type === 'article_cover_updated') {
     const article = (data?.article ?? data) as Partial<Article>
     if (article?.id !== undefined && article.id !== articleId) return
     queryClient.setQueryData(['article', articleId], (old: Article | undefined) => (old ? { ...old, ...article } : old))
+    return
+  }
+
+  if (type === 'article_cover_deleted') {
+    const id = (data?.id ?? data?.article_id ?? (data?.article as Record<string, unknown>)?.id) as number
+    if (id !== undefined && id !== articleId) return
+    queryClient.setQueryData(['article', articleId], (old: Article | undefined) => (old ? { ...old, cover_url: null } : old))
     return
   }
 

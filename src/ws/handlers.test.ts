@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { QueryClient } from '@tanstack/react-query'
-import { applyArticleListEvent } from './handlers'
+import { applyArticleListEvent, applyArticleEvent } from './handlers'
 import type { WsMessage } from './types'
 
 describe('applyArticleListEvent', () => {
@@ -56,5 +56,63 @@ describe('applyArticleListEvent', () => {
     applyArticleListEvent(qc, msg)
     const data = qc.getQueryData(['articles', { limit: 10 }]) as { items: unknown[]; total: number }
     expect(data.items).toHaveLength(0)
+  })
+
+  it('article_cover_updated updates cover_url in list cache', () => {
+    const qc = new QueryClient()
+    qc.setQueryData(['articles', { limit: 10 }], { items: [{ id: 1, title: 'X', cover_url: null }], total: 1 })
+    const msg: WsMessage = {
+      type: 'article_cover_updated',
+      data: { id: 1, cover_url: '/media/cover.jpg' },
+      event_id: 'e4',
+      ts: '2026-01-01T00:00:00Z',
+    }
+    applyArticleListEvent(qc, msg)
+    const data = qc.getQueryData(['articles', { limit: 10 }]) as { items: { cover_url: string | null }[] }
+    expect(data.items[0].cover_url).toBe('/media/cover.jpg')
+  })
+
+  it('article_cover_deleted removes item from list cache', () => {
+    const qc = new QueryClient()
+    qc.setQueryData(['articles', { limit: 10 }], { items: [{ id: 1, title: 'X', cover_url: '/media/cover.jpg' }], total: 1 })
+    const msg: WsMessage = {
+      type: 'article_cover_deleted',
+      data: { id: 1 },
+      event_id: 'e5',
+      ts: '2026-01-01T00:00:00Z',
+    }
+    applyArticleListEvent(qc, msg)
+    const data = qc.getQueryData(['articles', { limit: 10 }]) as { items: unknown[]; total: number }
+    expect(data.items).toHaveLength(0)
+  })
+})
+
+describe('applyArticleEvent', () => {
+  it('article_cover_updated updates cover_url in article cache', () => {
+    const qc = new QueryClient()
+    qc.setQueryData(['article', 1], { id: 1, title: 'X', cover_url: null })
+    const msg: WsMessage = {
+      type: 'article_cover_updated',
+      data: { id: 1, cover_url: '/media/cover.jpg' },
+      event_id: 'e6',
+      ts: '2026-01-01T00:00:00Z',
+    }
+    applyArticleEvent(qc, 1, msg)
+    const data = qc.getQueryData(['article', 1]) as { cover_url: string | null }
+    expect(data.cover_url).toBe('/media/cover.jpg')
+  })
+
+  it('article_cover_deleted sets cover_url to null in article cache', () => {
+    const qc = new QueryClient()
+    qc.setQueryData(['article', 1], { id: 1, title: 'X', cover_url: '/media/cover.jpg' })
+    const msg: WsMessage = {
+      type: 'article_cover_deleted',
+      data: { id: 1 },
+      event_id: 'e7',
+      ts: '2026-01-01T00:00:00Z',
+    }
+    applyArticleEvent(qc, 1, msg)
+    const data = qc.getQueryData(['article', 1]) as { cover_url: string | null }
+    expect(data.cover_url).toBeNull()
   })
 })
