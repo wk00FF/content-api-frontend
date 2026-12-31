@@ -164,12 +164,17 @@ describe('applyArticleEvent', () => {
     expect(qc.getQueryData(['article-comments', 1])).toBeUndefined()
   })
 
-  it('article_deleted with active observer triggers refetch (invalidate)', () => {
+  it('article_deleted with active observer refetches and ends in error state', async () => {
     const qc = new QueryClient()
     qc.setQueryData(['article', 1], { id: 1, title: 'X' })
-    const observer = new QueryObserver(qc, { queryKey: ['article', 1], queryFn: async () => ({ id: 1, title: 'refetched' }) })
+    qc.setQueryData(['article-comments', 1], [{ id: 10, text: 'comment' }])
+    const observer = new QueryObserver(qc, {
+      queryKey: ['article', 1],
+      queryFn: async () => {
+        throw new Error('404')
+      },
+    })
     const unsubscribe = observer.subscribe(() => {})
-    const invalidateSpy = vi.spyOn(qc, 'invalidateQueries')
     const msg: WsMessage = {
       type: 'article_deleted',
       data: { id: 1 },
@@ -177,7 +182,13 @@ describe('applyArticleEvent', () => {
       ts: '2026-01-01T00:00:00Z',
     }
     applyArticleEvent(qc, 1, msg)
-    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['article', 1] })
+    // дождаться завершения refetch
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    const state = observer.getCurrentResult()
+    expect(state.isError).toBe(true)
+    // TanStack Query сохраняет старые данные при ошибке refetch,
+    // но компонент показывает ошибку (isError), а не данные.
+    expect(qc.getQueryData(['article-comments', 1])).toBeUndefined()
     unsubscribe()
   })
 
