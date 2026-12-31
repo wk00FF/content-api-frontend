@@ -21,6 +21,10 @@ export const authClient: AxiosInstance = axios.create({
   },
 })
 
+function isValidToken(value: unknown): value is string {
+  return typeof value === 'string' && value.trim().length > 0
+}
+
 let isRefreshing = false
 let refreshPromise: Promise<string | null> | null = null
 let refreshGeneration = 0
@@ -93,6 +97,12 @@ apiClient.interceptors.response.use(
             return null
           }
           const { access_token, refresh_token } = data
+          if (!isValidToken(access_token) || !isValidToken(refresh_token)) {
+            // Некорректный ответ refresh: не записываем токены, очищаем старые, шлём logout
+            clearTokens()
+            window.dispatchEvent(new CustomEvent('auth:logout'))
+            return null
+          }
           setTokens({ access: access_token, refresh: refresh_token })
           originalRequest.headers.Authorization = `Bearer ${access_token}`
           return access_token
