@@ -55,6 +55,7 @@ apiClient.interceptors.response.use(
     if (error.response?.status === 401) {
       // Если refresh уже идёт — дождаться и повторить
       if (isRefreshing && refreshPromise) {
+        originalRequest._retry = true
         return refreshPromise.then((newToken) => {
           if (newToken) {
             originalRequest.headers.Authorization = `Bearer ${newToken}`
