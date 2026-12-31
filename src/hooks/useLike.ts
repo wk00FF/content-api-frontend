@@ -10,6 +10,31 @@ import type { Page } from '@/types/pagination'
 
 // Общая очередь на articleId. Модульный уровень => общая для всех экземпляров хука.
 export const articleLikeQueues = new Map<number, Promise<void>>()
+export const commentLikeQueues = new Map<number, Promise<void>>()
+
+export function enqueueCommentLike(
+  commentId: number,
+  task: () => Promise<unknown>,
+): Promise<unknown> {
+  const previous = commentLikeQueues.get(commentId) ?? Promise.resolve()
+
+  const next = previous.then(task)
+
+  const settled = next.then(
+    () => undefined,
+    () => undefined,
+  )
+
+  commentLikeQueues.set(commentId, settled)
+
+  void settled.then(() => {
+    if (commentLikeQueues.get(commentId) === settled) {
+      commentLikeQueues.delete(commentId)
+    }
+  })
+
+  return next
+}
 
 export function enqueueArticleLike(
   articleId: number,
@@ -154,14 +179,10 @@ export function useCommentLike(articleId: number, commentId: number) {
   const queryClient = useQueryClient()
   const { isAuthenticated } = useAuth()
 
-  return useMutation({
-    mutationFn: async (isLiked: boolean) => {
-      if (!isAuthenticated) {
-        toast.error('Войдите, чтобы лайкнуть')
-        throw new Error('not authenticated')
-      }
-      return isLiked ? unlikeComment(commentId) : likeComment(commentId)
-    },
+  const mutation = useMutation({
+    mutationFn: (isLiked: boolean) =>
+      isLiked ? unlikeComment(commentId) : likeComment(commentId),
+
     onMutate: async (isLiked: boolean) => {
       await queryClient.cancelQueries({ queryKey: ['article-comments', articleId] })
       const prev = queryClient.getQueryData<Comment[]>(['article-comments', articleId])
@@ -184,14 +205,49 @@ export function useCommentLike(articleId: number, commentId: number) {
       }
       return { prev }
     },
+
     onError: (_err, _vars, ctx) => {
       if (ctx?.prev) {
         queryClient.setQueryData(['article-comments', articleId], ctx.prev)
       }
       toast.error('Не удалось обновить лайк')
     },
+
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['article-comments', articleId] })
     },
   })
+
+  // Проверка авторизации ДО постановки в очередь — неавторизованный
+  // пользователь не запускает onMutate и не получает временное изменение кеша.
+  const run = useCallback(
+    (isLiked: boolean): Promise<unknown> => {
+      if (!isAuthenticated) {
+        toast.error('Войдите, чтобы лайкнуть')
+        return Promise.reject(new Error('not authenticated'))
+      }
+      return enqueueCommentLike(commentId, () => mutation.mutateAsync(isLiked))
+    },
+    [commentId, isAuthenticated, mutation],
+  )
+
+  // mutate: void-контракт, ошибки не всплывают как unhandled rejection.
+  const mutate = useCallback(
+    (isLiked: boolean) => {
+      void run(isLiked).catch(() => undefined)
+    },
+    [run],
+  )
+
+  // mutateAsync: возвращает результат/ошибку своей мутации.
+  const mutateAsync = useCallback(
+    (isLiked: boolean) => run(isLiked),
+    [run],
+  )
+
+  return {
+    ...mutation,
+    mutate,
+    mutateAsync,
+  }
 }
