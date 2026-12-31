@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { useAuth } from '@/hooks/useAuth'
 import { likeArticle, unlikeArticle } from '@/api/articles'
 import { likeComment, unlikeComment } from '@/api/comments'
+import { getAuthGeneration } from '@/lib/authGeneration'
 import type { Article } from '@/types/article'
 import type { Comment } from '@/types/comment'
 import type { Page } from '@/types/pagination'
@@ -65,6 +66,8 @@ export function enqueueArticleLike(
   return next
 }
 
+type LikeVars = { isLiked: boolean; generation: number }
+
 export function useArticleLike(articleId: number, onSuccess?: () => void) {
   const queryClient = useQueryClient()
   const { isAuthenticated } = useAuth()
@@ -75,10 +78,16 @@ export function useArticleLike(articleId: number, onSuccess?: () => void) {
   }, [onSuccess])
 
   const mutation = useMutation({
-    mutationFn: (isLiked: boolean) =>
-      isLiked ? unlikeArticle(articleId) : likeArticle(articleId),
+    mutationFn: (vars: LikeVars) => {
+      if (vars.generation !== getAuthGeneration()) {
+        return Promise.reject(new Error('stale auth generation'))
+      }
+      return vars.isLiked ? unlikeArticle(articleId) : likeArticle(articleId)
+    },
 
-    onMutate: async (isLiked: boolean) => {
+    onMutate: async (vars: LikeVars) => {
+      if (vars.generation !== getAuthGeneration()) return
+      const isLiked = vars.isLiked
       await queryClient.cancelQueries({ queryKey: ['article', articleId] })
       await queryClient.cancelQueries({ queryKey: ['articles'] })
 
@@ -118,7 +127,8 @@ export function useArticleLike(articleId: number, onSuccess?: () => void) {
       return { prevArticle, prevLists }
     },
 
-    onError: (_err, _vars, ctx) => {
+    onError: (_err, vars, ctx) => {
+      if (vars.generation !== getAuthGeneration()) return
       if (ctx?.prevArticle) {
         queryClient.setQueryData(['article', articleId], ctx.prevArticle)
       }
@@ -130,11 +140,13 @@ export function useArticleLike(articleId: number, onSuccess?: () => void) {
       toast.error('Не удалось обновить лайк')
     },
 
-    onSuccess: () => {
+    onSuccess: (_data, vars) => {
+      if (vars.generation !== getAuthGeneration()) return
       onSuccessRef.current?.()
     },
 
-    onSettled: async () => {
+    onSettled: async (_data, _error, vars) => {
+      if (vars.generation !== getAuthGeneration()) return
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['article', articleId] }),
         queryClient.invalidateQueries({ queryKey: ['articles'] }),
@@ -149,7 +161,13 @@ export function useArticleLike(articleId: number, onSuccess?: () => void) {
         toast.error('Войдите, чтобы лайкнуть')
         return Promise.reject(new Error('not authenticated'))
       }
-      return enqueueArticleLike(articleId, () => mutation.mutateAsync(isLiked))
+      const generation = getAuthGeneration()
+      return enqueueArticleLike(articleId, () => {
+        if (generation !== getAuthGeneration()) {
+          return Promise.reject(new Error('stale auth generation'))
+        }
+        return mutation.mutateAsync({ isLiked, generation })
+      })
     },
     [articleId, isAuthenticated, mutation],
   )
@@ -180,10 +198,16 @@ export function useCommentLike(articleId: number, commentId: number) {
   const { isAuthenticated } = useAuth()
 
   const mutation = useMutation({
-    mutationFn: (isLiked: boolean) =>
-      isLiked ? unlikeComment(commentId) : likeComment(commentId),
+    mutationFn: (vars: LikeVars) => {
+      if (vars.generation !== getAuthGeneration()) {
+        return Promise.reject(new Error('stale auth generation'))
+      }
+      return vars.isLiked ? unlikeComment(commentId) : likeComment(commentId)
+    },
 
-    onMutate: async (isLiked: boolean) => {
+    onMutate: async (vars: LikeVars) => {
+      if (vars.generation !== getAuthGeneration()) return
+      const isLiked = vars.isLiked
       await queryClient.cancelQueries({ queryKey: ['article-comments', articleId] })
       const prev = queryClient.getQueryData<Comment[]>(['article-comments', articleId])
       if (prev) {
@@ -206,14 +230,16 @@ export function useCommentLike(articleId: number, commentId: number) {
       return { prev }
     },
 
-    onError: (_err, _vars, ctx) => {
+    onError: (_err, vars, ctx) => {
+      if (vars.generation !== getAuthGeneration()) return
       if (ctx?.prev) {
         queryClient.setQueryData(['article-comments', articleId], ctx.prev)
       }
       toast.error('Не удалось обновить лайк')
     },
 
-    onSettled: () => {
+    onSettled: (_data, _error, vars) => {
+      if (vars.generation !== getAuthGeneration()) return
       queryClient.invalidateQueries({ queryKey: ['article-comments', articleId] })
     },
   })
@@ -226,7 +252,13 @@ export function useCommentLike(articleId: number, commentId: number) {
         toast.error('Войдите, чтобы лайкнуть')
         return Promise.reject(new Error('not authenticated'))
       }
-      return enqueueCommentLike(commentId, () => mutation.mutateAsync(isLiked))
+      const generation = getAuthGeneration()
+      return enqueueCommentLike(commentId, () => {
+        if (generation !== getAuthGeneration()) {
+          return Promise.reject(new Error('stale auth generation'))
+        }
+        return mutation.mutateAsync({ isLiked, generation })
+      })
     },
     [commentId, isAuthenticated, mutation],
   )
