@@ -20,11 +20,10 @@ export function applyArticleListEvent(queryClient: QueryClient, msg: WsMessage):
   const data = msg.data as Record<string, unknown>
 
   if (type === 'article_created') {
-    const article = (data?.article ?? data) as Article
-    updateArticleListCaches(queryClient, (d) => {
-      if (d.items.some((a) => a.id === article.id)) return d
-      return { ...d, items: [article, ...d.items], total: (d.total ?? d.items.length) + 1 }
-    })
+    // Backend sends a partial article payload (no author/category/tags/cover).
+    // Do not insert it as a full Article; invalidate list queries so React Query
+    // refetches complete data.
+    queryClient.invalidateQueries({ queryKey: ['articles'] })
     return
   }
 
