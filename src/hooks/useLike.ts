@@ -91,6 +91,7 @@ export function useArticleLike(articleId: number, onSuccess?: () => void) {
       await queryClient.cancelQueries({ queryKey: ['article', articleId] })
       await queryClient.cancelQueries({ queryKey: ['articles'] })
 
+      if (vars.generation !== getAuthGeneration()) return
       const prevArticle = queryClient.getQueryData<Article>(['article', articleId])
       if (prevArticle) {
         queryClient.setQueryData<Article>(['article', articleId], {
@@ -209,6 +210,8 @@ export function useCommentLike(articleId: number, commentId: number) {
       if (vars.generation !== getAuthGeneration()) return
       const isLiked = vars.isLiked
       await queryClient.cancelQueries({ queryKey: ['article-comments', articleId] })
+
+      if (vars.generation !== getAuthGeneration()) return
       const prev = queryClient.getQueryData<Comment[]>(['article-comments', articleId])
       if (prev) {
         const update = (comments: Comment[]): Comment[] =>
