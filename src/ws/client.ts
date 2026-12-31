@@ -158,19 +158,26 @@ export function connect(path: string): WsConnection {
   }
 
   let closed = false
+  const ownListeners = new Set<(msg: WsMessage) => void>()
 
   const unsubscribe = (cb: (msg: WsMessage) => void) => {
+    ownListeners.delete(cb)
     conn.listeners.delete(cb)
   }
 
   return {
     onMessage(cb) {
+      ownListeners.add(cb)
       conn.listeners.add(cb)
       return () => unsubscribe(cb)
     },
     close() {
       if (closed) return
       closed = true
+      for (const cb of ownListeners) {
+        conn.listeners.delete(cb)
+      }
+      ownListeners.clear()
       conn.subscribers -= 1
       if (conn.subscribers <= 0) {
         conn.subscribers = 0
@@ -187,7 +194,6 @@ export function connect(path: string): WsConnection {
           }
           conn.ws = null
         }
-        conn.listeners.clear()
         connections.delete(path)
       }
     },

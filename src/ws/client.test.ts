@@ -73,4 +73,42 @@ describe('ws client lifecycle', () => {
     b.close()
     b.close()
   })
+
+  it('closed subscriber callback stops receiving, other subscriber keeps receiving', () => {
+    const a = connect('/ws/x')
+    const b = connect('/ws/x')
+
+    const cbA = vi.fn()
+    const cbB = vi.fn()
+    a.onMessage(cbA)
+    b.onMessage(cbB)
+
+    vi.runAllTimers()
+
+    const ws = FakeWebSocket.instances[0]
+
+    ws.onmessage?.({ data: JSON.stringify({ type: 't', data: {}, event_id: 'e1', ts: 't' }) })
+    expect(cbA).toHaveBeenCalledTimes(1)
+    expect(cbB).toHaveBeenCalledTimes(1)
+
+    // закрываем первого подписчика
+    a.close()
+
+    // сообщение после закрытия первого: только второй получает
+    ws.onmessage?.({ data: JSON.stringify({ type: 't', data: {}, event_id: 'e2', ts: 't' }) })
+    expect(cbA).toHaveBeenCalledTimes(1)
+    expect(cbB).toHaveBeenCalledTimes(2)
+
+    // повторный close первого безопасен
+    a.close()
+    a.close()
+
+    // закрываем второго — ws закрывается
+    b.close()
+    expect(ws.closed).toBe(true)
+
+    // повторный close второго безопасен
+    b.close()
+    b.close()
+  })
 })
