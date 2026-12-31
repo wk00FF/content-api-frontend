@@ -24,6 +24,7 @@ export const authClient: AxiosInstance = axios.create({
 let isRefreshing = false
 let refreshPromise: Promise<string | null> | null = null
 let refreshGeneration = 0
+let refreshCapturedGeneration = 0
 
 // Request interceptor: добавляем Bearer токен
 apiClient.interceptors.request.use(
@@ -55,8 +56,8 @@ apiClient.interceptors.response.use(
     }
 
     if (error.response?.status === 401) {
-      // Если refresh уже идёт — дождаться и повторить
-      if (isRefreshing && refreshPromise) {
+      // Если refresh уже идёт для ТОГО ЖЕ поколения — дождаться и повторить
+      if (isRefreshing && refreshPromise && refreshCapturedGeneration === getAuthGeneration()) {
         originalRequest._retry = true
         return refreshPromise.then((newToken) => {
           if (newToken) {
@@ -79,6 +80,7 @@ apiClient.interceptors.response.use(
       isRefreshing = true
       const capturedGeneration = getAuthGeneration()
       refreshGeneration = capturedGeneration
+      refreshCapturedGeneration = capturedGeneration
       refreshPromise = (async () => {
         try {
           const { data } = await authClient.post<{ access_token: string; refresh_token: string }>(
