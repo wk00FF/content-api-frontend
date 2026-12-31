@@ -33,6 +33,8 @@ export function useCategoriesAdmin() {
     mutationFn: ({ id, name }: { id: number; name: string }) => updateCategory(id, name),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['categories'] })
+      queryClient.invalidateQueries({ queryKey: ['articles'] })
+      queryClient.invalidateQueries({ queryKey: ['article'] })
       toast.success('Категория обновлена')
     },
     onError: (error) => toast.error(getApiErrorMessage(error, 'Не удалось обновить категорию')),
@@ -42,6 +44,8 @@ export function useCategoriesAdmin() {
     mutationFn: deleteCategory,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['categories'] })
+      queryClient.invalidateQueries({ queryKey: ['articles'] })
+      queryClient.invalidateQueries({ queryKey: ['article'] })
       toast.success('Категория удалена')
     },
     onError: (error) => toast.error(getApiErrorMessage(error, 'Не удалось удалить категорию')),
@@ -70,6 +74,8 @@ export function useTagsAdmin() {
     mutationFn: ({ id, name }: { id: number; name: string }) => updateTag(id, name),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tags'] })
+      queryClient.invalidateQueries({ queryKey: ['articles'] })
+      queryClient.invalidateQueries({ queryKey: ['article'] })
       toast.success('Тег обновлён')
     },
     onError: (error) => toast.error(getApiErrorMessage(error, 'Не удалось обновить тег')),
@@ -79,6 +85,8 @@ export function useTagsAdmin() {
     mutationFn: deleteTag,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tags'] })
+      queryClient.invalidateQueries({ queryKey: ['articles'] })
+      queryClient.invalidateQueries({ queryKey: ['article'] })
       toast.success('Тег удалён')
     },
     onError: (error) => toast.error(getApiErrorMessage(error, 'Не удалось удалить тег')),
