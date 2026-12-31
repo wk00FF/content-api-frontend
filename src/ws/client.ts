@@ -177,20 +177,17 @@ export function connect(path: string): WsConnection {
   let closed = false
   const ownRegistrations: Registration[] = []
 
-  const releaseOne = (cb: (msg: WsMessage) => void) => {
-    const reg = ownRegistrations.find((r) => r.cb === cb && !r.released)
-    if (reg) {
-      reg.released = true
-      releaseListener(conn, cb)
-    }
-  }
-
   return {
     onMessage(cb) {
-      ownRegistrations.push({ cb, released: false })
+      const reg: Registration = { cb, released: false }
+      ownRegistrations.push(reg)
       conn.listenerRefs.set(cb, (conn.listenerRefs.get(cb) ?? 0) + 1)
       conn.listeners.add(cb)
-      return () => releaseOne(cb)
+      return () => {
+        if (reg.released) return
+        reg.released = true
+        releaseListener(conn, cb)
+      }
     },
     close() {
       if (closed) return

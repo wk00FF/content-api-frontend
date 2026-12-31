@@ -216,4 +216,30 @@ describe('ws client lifecycle', () => {
 
     b.close()
   })
+
+  it('one subscription registers same callback twice: first unsubscribe does not disable second', () => {
+    const a = connect('/ws/x')
+    const b = connect('/ws/x')
+
+    const shared = vi.fn()
+    const unsubA1 = a.onMessage(shared)
+    a.onMessage(shared)
+    b.onMessage(shared)
+
+    vi.runAllTimers()
+    const ws = FakeWebSocket.instances[0]
+
+    ws.onmessage?.({ data: JSON.stringify({ type: 't', data: {}, event_id: 'e1', ts: 't' }) })
+    expect(shared).toHaveBeenCalledTimes(1)
+
+    unsubA1()
+    ws.onmessage?.({ data: JSON.stringify({ type: 't', data: {}, event_id: 'e2', ts: 't' }) })
+    expect(shared).toHaveBeenCalledTimes(2)
+
+    a.close()
+    ws.onmessage?.({ data: JSON.stringify({ type: 't', data: {}, event_id: 'e3', ts: 't' }) })
+    expect(shared).toHaveBeenCalledTimes(3)
+
+    b.close()
+  })
 })
