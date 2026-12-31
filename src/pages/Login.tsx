@@ -26,14 +26,14 @@ export function Login() {
     submitLock.current = true
     setLoading(true)
 
-    const generation = getAuthGeneration()
+    let generation = getAuthGeneration()
 
     try {
       const tokenResponse = await login({ email, password })
       if (generation !== getAuthGeneration()) return
 
       incrementAuthGeneration()
-      const newGeneration = getAuthGeneration()
+      generation = getAuthGeneration()
       setTokens({
         access: tokenResponse.access_token,
         refresh: tokenResponse.refresh_token,
@@ -43,12 +43,12 @@ export function Login() {
       try {
         user = await getMe()
       } catch (getMeError) {
-        if (newGeneration === getAuthGeneration()) {
+        if (generation === getAuthGeneration()) {
           clearTokens()
         }
         throw getMeError
       }
-      if (newGeneration !== getAuthGeneration()) return
+      if (generation !== getAuthGeneration()) return
 
       setAuth(user, {
         access: tokenResponse.access_token,
