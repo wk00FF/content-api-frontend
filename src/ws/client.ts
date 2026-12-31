@@ -1,4 +1,3 @@
-import { getAccessToken } from '@/lib/tokens'
 import type { WsMessage } from './types'
 
 const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
@@ -41,11 +40,7 @@ function getOrCreate(path: string): Connection {
 }
 
 function buildUrl(path: string): string {
-  const token = getAccessToken()
-  const base = `${WS_URL}${path}`
-  if (!token) return base
-  const sep = path.includes('?') ? '&' : '?'
-  return `${base}${sep}token=${encodeURIComponent(token)}`
+  return `${WS_URL}${path}`
 }
 
 function markSeen(conn: Connection, eventId: string): boolean {
