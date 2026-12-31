@@ -21,6 +21,7 @@ export function useArticleLike(articleId: number, onSuccess?: () => void) {
     },
     onMutate: async (isLiked: boolean) => {
       await queryClient.cancelQueries({ queryKey: ['article', articleId] })
+      await queryClient.cancelQueries({ queryKey: ['articles'] })
       const prevArticle = queryClient.getQueryData<Article>(['article', articleId])
       if (prevArticle) {
         queryClient.setQueryData<Article>(['article', articleId], {
