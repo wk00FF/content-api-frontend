@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useRef } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { useAuth } from '@/hooks/useAuth'
@@ -7,21 +8,55 @@ import type { Article } from '@/types/article'
 import type { Comment } from '@/types/comment'
 import type { Page } from '@/types/pagination'
 
+// Общая очередь на articleId. Модульный уровень => общая для всех экземпляров хука.
+const articleLikeQueues = new Map<number, Promise<void>>()
+
+export function enqueueArticleLike(
+  articleId: number,
+  task: () => Promise<unknown>,
+): Promise<unknown> {
+  const previous = articleLikeQueues.get(articleId) ?? Promise.resolve()
+
+  // Ошибка предыдущей задачи не должна ломать цепочку
+  const next = previous.then(task)
+
+  // В Map кладём всегда «завершённый» promise, чтобы следующая задача
+  // стартовала даже после ошибки предыдущей.
+  const settled = next.then(
+    () => undefined,
+    () => undefined,
+  )
+
+  articleLikeQueues.set(articleId, settled)
+
+  // Удаляем запись только если она всё ещё последняя в цепочке.
+  void settled.then(() => {
+    if (articleLikeQueues.get(articleId) === settled) {
+      articleLikeQueues.delete(articleId)
+    }
+  })
+
+  // Возвращаем исходный next, чтобы вызывающий получил результат/ошибку своей мутации
+  return next
+}
+
 export function useArticleLike(articleId: number, onSuccess?: () => void) {
   const queryClient = useQueryClient()
   const { isAuthenticated } = useAuth()
 
-  return useMutation({
-    mutationFn: async (isLiked: boolean) => {
-      if (!isAuthenticated) {
-        toast.error('Войдите, чтобы лайкнуть')
-        throw new Error('not authenticated')
-      }
-      return isLiked ? unlikeArticle(articleId) : likeArticle(articleId)
-    },
+  const onSuccessRef = useRef(onSuccess)
+  useEffect(() => {
+    onSuccessRef.current = onSuccess
+  }, [onSuccess])
+
+  const mutation = useMutation({
+    mutationFn: (isLiked: boolean) =>
+      isLiked ? unlikeArticle(articleId) : likeArticle(articleId),
+
     onMutate: async (isLiked: boolean) => {
       await queryClient.cancelQueries({ queryKey: ['article', articleId] })
       await queryClient.cancelQueries({ queryKey: ['articles'] })
+
       const prevArticle = queryClient.getQueryData<Article>(['article', articleId])
       if (prevArticle) {
         queryClient.setQueryData<Article>(['article', articleId], {
@@ -57,6 +92,7 @@ export function useArticleLike(articleId: number, onSuccess?: () => void) {
 
       return { prevArticle, prevLists }
     },
+
     onError: (_err, _vars, ctx) => {
       if (ctx?.prevArticle) {
         queryClient.setQueryData(['article', articleId], ctx.prevArticle)
@@ -68,14 +104,50 @@ export function useArticleLike(articleId: number, onSuccess?: () => void) {
       }
       toast.error('Не удалось обновить лайк')
     },
+
     onSuccess: () => {
-      onSuccess?.()
+      onSuccessRef.current?.()
     },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ['article', articleId] })
-      queryClient.invalidateQueries({ queryKey: ['articles'] })
+
+    onSettled: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['article', articleId] }),
+        queryClient.invalidateQueries({ queryKey: ['articles'] }),
+      ])
     },
   })
+
+  // Общая точка входа: проверка авторизации ДО постановки в очередь.
+  const run = useCallback(
+    (isLiked: boolean): Promise<unknown> => {
+      if (!isAuthenticated) {
+        toast.error('Войдите, чтобы лайкнуть')
+        return Promise.reject(new Error('not authenticated'))
+      }
+      return enqueueArticleLike(articleId, () => mutation.mutateAsync(isLiked))
+    },
+    [articleId, isAuthenticated, mutation],
+  )
+
+  // mutate: void-контракт, ошибки не всплывают как unhandled rejection.
+  const mutate = useCallback(
+    (isLiked: boolean) => {
+      void run(isLiked).catch(() => undefined)
+    },
+    [run],
+  )
+
+  // mutateAsync: возвращает результат/ошибку своей мутации.
+  const mutateAsync = useCallback(
+    (isLiked: boolean) => run(isLiked),
+    [run],
+  )
+
+  return {
+    ...mutation,
+    mutate,
+    mutateAsync,
+  }
 }
 
 export function useCommentLike(articleId: number, commentId: number) {
