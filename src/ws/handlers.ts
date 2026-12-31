@@ -96,9 +96,18 @@ export function applyArticleEvent(queryClient: QueryClient, articleId: number, m
   if (type === 'article_deleted') {
     const id = (data?.id ?? data?.article_id ?? (data?.article as Record<string, unknown>)?.id) as number
     if (id !== undefined && id !== articleId) return
-    // Удаляем кеш статьи и связанных комментариев, чтобы страница
-    // корректно перешла в состояние «статья не найдена».
-    queryClient.removeQueries({ queryKey: ['article', articleId] })
+    if (id === undefined) {
+      // Без известного ID не можем инвалидировать конкретный запрос —
+      // очищаем кеш текущей статьи полностью (как было раньше).
+      queryClient.removeQueries({ queryKey: ['article', articleId] })
+      queryClient.removeQueries({ queryKey: ['article-comments', articleId] })
+      return
+    }
+    // Инвалидируем активный запрос статьи, чтобы он повторно загрузился
+    // и получил 404, переведя страницу в состояние «статья не найдена»,
+    // а не продолжал показывать устаревшие данные.
+    queryClient.invalidateQueries({ queryKey: ['article', articleId] })
+    // Комментарии удаляем из кеша — для удалённой статьи они не нужны.
     queryClient.removeQueries({ queryKey: ['article-comments', articleId] })
     return
   }

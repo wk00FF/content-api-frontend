@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { QueryClient } from '@tanstack/react-query'
+import { QueryClient, QueryObserver } from '@tanstack/react-query'
 import { applyArticleListEvent, applyArticleEvent, applyCommentEvent } from './handlers'
 import type { WsMessage } from './types'
 
@@ -148,10 +148,11 @@ describe('applyArticleEvent', () => {
     expect(data.is_liked).toBe(true)
   })
 
-  it('article_deleted removes article and comments caches for the same id', () => {
+  it('article_deleted invalidates article query and removes comments cache for the same id', () => {
     const qc = new QueryClient()
     qc.setQueryData(['article', 1], { id: 1, title: 'X' })
     qc.setQueryData(['article-comments', 1], [{ id: 10, text: 'comment' }])
+    const invalidateSpy = vi.spyOn(qc, 'invalidateQueries')
     const msg: WsMessage = {
       type: 'article_deleted',
       data: { id: 1 },
@@ -159,8 +160,25 @@ describe('applyArticleEvent', () => {
       ts: '2026-01-01T00:00:00Z',
     }
     applyArticleEvent(qc, 1, msg)
-    expect(qc.getQueryData(['article', 1])).toBeUndefined()
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['article', 1] })
     expect(qc.getQueryData(['article-comments', 1])).toBeUndefined()
+  })
+
+  it('article_deleted with active observer triggers refetch (invalidate)', () => {
+    const qc = new QueryClient()
+    qc.setQueryData(['article', 1], { id: 1, title: 'X' })
+    const observer = new QueryObserver(qc, { queryKey: ['article', 1], queryFn: async () => ({ id: 1, title: 'refetched' }) })
+    const unsubscribe = observer.subscribe(() => {})
+    const invalidateSpy = vi.spyOn(qc, 'invalidateQueries')
+    const msg: WsMessage = {
+      type: 'article_deleted',
+      data: { id: 1 },
+      event_id: 'e10b',
+      ts: '2026-01-01T00:00:00Z',
+    }
+    applyArticleEvent(qc, 1, msg)
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['article', 1] })
+    unsubscribe()
   })
 
   it('article_deleted with another id does not touch current article cache', () => {
