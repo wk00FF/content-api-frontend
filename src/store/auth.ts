@@ -41,8 +41,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       const user = await getMe()
       set({ user, token: access, isAuthenticated: true })
     } catch {
-      // Если сессия не валидна — пробуем refresh через интерцептор (getMe использует authClient без интерцептора)
-      // При 401 — просто logout
+      // Если запрос профиля завершился ошибкой после обработки интерцептором — токены очищаются, пользователь выходит из системы
       clearTokens()
       set({ user: null, token: null, isAuthenticated: false })
     }
