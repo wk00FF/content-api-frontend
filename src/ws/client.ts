@@ -2,8 +2,8 @@ import { createWsTicket } from '@/api/auth'
 import { isWsMessage } from './types'
 import type { WsMessage } from './types'
 
-const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
-const defaultWsUrl = `${proto}//${window.location.host}`
+const proto = typeof window !== 'undefined' && window.location?.protocol === 'https:' ? 'wss:' : 'ws:'
+const defaultWsUrl = typeof window !== 'undefined' && window.location?.host ? `${proto}//${window.location.host}` : 'ws://localhost'
 const WS_URL = (import.meta.env.VITE_WS_URL as string | undefined) ?? defaultWsUrl
 const DEDUP_SIZE = 500
 const MAX_BACKOFF = 30000
@@ -157,6 +157,8 @@ export function connect(path: string): WsConnection {
     openSocket(conn)
   }
 
+  let closed = false
+
   const unsubscribe = (cb: (msg: WsMessage) => void) => {
     conn.listeners.delete(cb)
   }
@@ -167,6 +169,8 @@ export function connect(path: string): WsConnection {
       return () => unsubscribe(cb)
     },
     close() {
+      if (closed) return
+      closed = true
       conn.subscribers -= 1
       if (conn.subscribers <= 0) {
         conn.subscribers = 0
