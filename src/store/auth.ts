@@ -14,40 +14,51 @@ type AuthState = {
   init: () => Promise<void>
 }
 
+// Счётчик поколений: инкрементируется при каждом init/setAuth/logout,
+// чтобы устаревший результат getMe() не перезаписывал более новое состояние.
+let initGeneration = 0
+
 export const useAuthStore = create<AuthState>((set) => ({
   user: null,
   token: null,
   isAuthenticated: false,
   isInitialized: false,
   setAuth: (user: User, tokens: { access: string; refresh: string }) => {
+    initGeneration++
     setTokens(tokens)
     set({ user, token: tokens.access, isAuthenticated: true, isInitialized: true })
   },
-   setUser: (user: User) => {
-     set({ user })
-   },
-   logout: () => {
-     clearTokens()
-     set({ user: null, token: null, isAuthenticated: false })
-   },
-   init: async () => {
-     const access = getAccessToken()
-     const refresh = getRefreshToken()
+  setUser: (user: User) => {
+    set({ user })
+  },
+  logout: () => {
+    initGeneration++
+    clearTokens()
+    set({ user: null, token: null, isAuthenticated: false, isInitialized: true })
+  },
+  init: async () => {
+    const generation = ++initGeneration
+    const access = getAccessToken()
+    const refresh = getRefreshToken()
 
-     if (!access || !refresh) {
-       set({ user: null, token: null, isAuthenticated: false, isInitialized: true })
-       return
-     }
+    if (!access || !refresh) {
+      if (generation === initGeneration) {
+        set({ user: null, token: null, isAuthenticated: false, isInitialized: true })
+      }
+      return
+    }
 
-     try {
-       const user = await getMe()
-       set({ user, token: access, isAuthenticated: true, isInitialized: true })
-     } catch {
-       // Если запрос профиля завершился ошибкой после обработки интерцептором — токены очищаются, пользователь выходит из системы
-       clearTokens()
-       set({ user: null, token: null, isAuthenticated: false, isInitialized: true })
-     }
-   },
+    try {
+      const user = await getMe()
+      if (generation !== initGeneration) return
+      set({ user, token: access, isAuthenticated: true, isInitialized: true })
+    } catch {
+      if (generation !== initGeneration) return
+      // Если запрос профиля завершился ошибкой после обработки интерцептором — токены очищаются, пользователь выходит из системы
+      clearTokens()
+      set({ user: null, token: null, isAuthenticated: false, isInitialized: true })
+    }
+  },
 }))
 
 // Подписка на событие выхода из системы
