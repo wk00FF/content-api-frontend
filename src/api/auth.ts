@@ -2,6 +2,16 @@ import { apiClient, authClient } from './client'
 import type { TokenResponse, LoginPayload, RegisterPayload } from '@/types/auth'
 import type { User } from '@/types'
 
+export interface WsTicketResponse {
+  ticket: string
+  expires_in: number
+}
+
+export async function createWsTicket(): Promise<WsTicketResponse> {
+  const { data } = await apiClient.post<WsTicketResponse>('/auth/ws-ticket')
+  return data
+}
+
 export async function login(payload: LoginPayload): Promise<TokenResponse> {
   const formData = new URLSearchParams()
   formData.append('username', payload.email)
