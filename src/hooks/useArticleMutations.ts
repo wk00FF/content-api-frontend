@@ -42,6 +42,14 @@ export function useDeleteArticle(id: number) {
     mutationFn: () => deleteArticle(id),
     onSuccess: () => {
       toast.success('Статья удалена')
+      queryClient.removeQueries({
+        queryKey: ['article', id],
+        exact: true,
+      })
+      queryClient.removeQueries({
+        queryKey: ['article-comments', id],
+        exact: true,
+      })
       queryClient.invalidateQueries({ queryKey: ['articles'] })
     },
     onError: (error) => {
