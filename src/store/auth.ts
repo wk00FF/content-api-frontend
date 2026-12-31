@@ -7,6 +7,7 @@ type AuthState = {
   user: User | null
   token: string | null
   isAuthenticated: boolean
+  isInitialized: boolean
   setAuth: (user: User, tokens: { access: string; refresh: string }) => void
   setUser: (user: User) => void
   logout: () => void
@@ -17,35 +18,36 @@ export const useAuthStore = create<AuthState>((set) => ({
   user: null,
   token: null,
   isAuthenticated: false,
+  isInitialized: false,
   setAuth: (user: User, tokens: { access: string; refresh: string }) => {
     setTokens(tokens)
-    set({ user, token: tokens.access, isAuthenticated: true })
+    set({ user, token: tokens.access, isAuthenticated: true, isInitialized: true })
   },
    setUser: (user: User) => {
      set({ user })
    },
-  logout: () => {
-    clearTokens()
-    set({ user: null, token: null, isAuthenticated: false })
-  },
-  init: async () => {
-    const access = getAccessToken()
-    const refresh = getRefreshToken()
+   logout: () => {
+     clearTokens()
+     set({ user: null, token: null, isAuthenticated: false })
+   },
+   init: async () => {
+     const access = getAccessToken()
+     const refresh = getRefreshToken()
 
-    if (!access || !refresh) {
-      set({ user: null, token: null, isAuthenticated: false })
-      return
-    }
+     if (!access || !refresh) {
+       set({ user: null, token: null, isAuthenticated: false, isInitialized: true })
+       return
+     }
 
-    try {
-      const user = await getMe()
-      set({ user, token: access, isAuthenticated: true })
-    } catch {
-      // Если запрос профиля завершился ошибкой после обработки интерцептором — токены очищаются, пользователь выходит из системы
-      clearTokens()
-      set({ user: null, token: null, isAuthenticated: false })
-    }
-  },
+     try {
+       const user = await getMe()
+       set({ user, token: access, isAuthenticated: true, isInitialized: true })
+     } catch {
+       // Если запрос профиля завершился ошибкой после обработки интерцептором — токены очищаются, пользователь выходит из системы
+       clearTokens()
+       set({ user: null, token: null, isAuthenticated: false, isInitialized: true })
+     }
+   },
 }))
 
 // Подписка на событие выхода из системы

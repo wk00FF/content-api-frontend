@@ -1,8 +1,13 @@
 import { Navigate, Outlet } from 'react-router-dom'
-import { useAuth } from '@/hooks/useAuth'
+import { useAuthStore } from '@/store/auth'
 
 export function AdminRoute() {
-  const { isAuthenticated, user } = useAuth()
+  const { isAuthenticated, user, isInitialized } = useAuthStore()
+
+  if (!isInitialized) {
+    return null
+  }
+
   if (!isAuthenticated || !user?.is_superuser) {
     return <Navigate to="/" replace />
   }
