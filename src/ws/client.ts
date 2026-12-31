@@ -14,6 +14,7 @@ interface Connection {
   ws: WebSocket | null
   path: string
   listeners: Set<(msg: WsMessage) => void>
+  listenerRefs: Map<(msg: WsMessage) => void, number>
   subscribers: number
   closedExplicitly: boolean
   reconnectAttempt: number
@@ -32,6 +33,7 @@ function getOrCreate(path: string): Connection {
       ws: null,
       path,
       listeners: new Set(),
+      listenerRefs: new Map(),
       subscribers: 0,
       closedExplicitly: false,
       reconnectAttempt: 0,
@@ -144,6 +146,16 @@ function attachHandlers(conn: Connection, ws: WebSocket) {
   }
 }
 
+function releaseListener(conn: Connection, cb: (msg: WsMessage) => void) {
+  const count = conn.listenerRefs.get(cb) ?? 0
+  if (count <= 1) {
+    conn.listenerRefs.delete(cb)
+    conn.listeners.delete(cb)
+  } else {
+    conn.listenerRefs.set(cb, count - 1)
+  }
+}
+
 export interface WsConnection {
   onMessage: (cb: (msg: WsMessage) => void) => () => void
   close: () => void
@@ -162,12 +174,13 @@ export function connect(path: string): WsConnection {
 
   const unsubscribe = (cb: (msg: WsMessage) => void) => {
     ownListeners.delete(cb)
-    conn.listeners.delete(cb)
+    releaseListener(conn, cb)
   }
 
   return {
     onMessage(cb) {
       ownListeners.add(cb)
+      conn.listenerRefs.set(cb, (conn.listenerRefs.get(cb) ?? 0) + 1)
       conn.listeners.add(cb)
       return () => unsubscribe(cb)
     },
@@ -175,7 +188,7 @@ export function connect(path: string): WsConnection {
       if (closed) return
       closed = true
       for (const cb of ownListeners) {
-        conn.listeners.delete(cb)
+        releaseListener(conn, cb)
       }
       ownListeners.clear()
       conn.subscribers -= 1
