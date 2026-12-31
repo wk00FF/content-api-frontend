@@ -1,6 +1,8 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import { createRoot } from 'react-dom/client'
+import { act } from 'react'
 import { ProfileModal } from './ProfileModal'
+import { Dialog } from '@/components/ui/dialog'
 import { useAuthStore } from '@/store/auth'
 import { updateMe, uploadAvatar } from '@/api/users'
 import { getAuthGeneration } from '@/lib/authGeneration'
@@ -13,6 +15,14 @@ vi.mock('@/api/users', () => ({
 vi.mock('@/lib/tokens', () => ({
   getAccessToken: vi.fn(() => 'access-token'),
   getRefreshToken: vi.fn(() => 'refresh-token'),
+  clearTokens: vi.fn(),
+  setTokens: vi.fn(),
+}))
+
+vi.mock('@/components/ui/dialog', () => ({
+  Dialog: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  DialogTitle: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  DialogDescription: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }))
 
 const mockedUpdateMe = vi.mocked(updateMe)
@@ -42,6 +52,20 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+function renderModal() {
+  const container = document.createElement('div')
+  document.body.appendChild(container)
+  const root = createRoot(container)
+  act(() => {
+    root.render(
+      <Dialog open>
+        <ProfileModal />
+      </Dialog>
+    )
+  })
+  return { container, root, unmount: () => root.unmount() }
+}
+
 describe('ProfileModal: защита от устаревших ответов после смены сессии', () => {
   it('updateMe не обновляет состояние после смены сессии', async () => {
     const newUser = makeUser(2, 'new@example.com') as never
@@ -61,10 +85,7 @@ describe('ProfileModal: защита от устаревших ответов п
     })
     mockedUpdateMe.mockImplementation(() => updateMePromise)
 
-    const container = document.createElement('div')
-    document.body.appendChild(container)
-    const root = createRoot(container)
-    root.render(<ProfileModal />)
+    const { container, unmount } = renderModal()
 
     const nameInput = container.querySelector('input#profile-name') as HTMLInputElement
     const emailInput = container.querySelector('input#profile-email') as HTMLInputElement
@@ -75,6 +96,7 @@ describe('ProfileModal: защита от устаревших ответов п
     emailInput.value = 'new@email.com'
     emailInput.dispatchEvent(new Event('change', { bubbles: true }))
     submitButton.click()
+    expect(mockedUpdateMe).toHaveBeenCalledTimes(1)
 
     // Меняем сессию пока запрос висит
     useAuthStore.getState().logout()
@@ -93,7 +115,7 @@ describe('ProfileModal: защита от устаревших ответов п
     expect(useAuthStore.getState().user).toEqual(newUser)
     expect(useAuthStore.getState().token).toBe('access-new-2')
 
-    root.unmount()
+    unmount()
   })
 
   it('uploadAvatar не обновляет состояние после смены сессии', async () => {
@@ -114,16 +136,14 @@ describe('ProfileModal: защита от устаревших ответов п
     })
     mockedUploadAvatar.mockImplementation(() => uploadAvatarPromise)
 
-    const container = document.createElement('div')
-    document.body.appendChild(container)
-    const root = createRoot(container)
-    root.render(<ProfileModal />)
+    const { container, unmount } = renderModal()
 
     const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement
     const file = new File(['test'], 'avatar.png', { type: 'image/png' })
     // Simulate file selection
     Object.defineProperty(fileInput, 'files', { value: [file], writable: false })
     fileInput.dispatchEvent(new Event('change', { bubbles: true }))
+    expect(mockedUploadAvatar).toHaveBeenCalledTimes(1)
 
     // Меняем сессию пока запрос висит
     useAuthStore.getState().logout()
@@ -142,6 +162,6 @@ describe('ProfileModal: защита от устаревших ответов п
     expect(useAuthStore.getState().user).toEqual(newUser)
     expect(useAuthStore.getState().token).toBe('access-new-2')
 
-    root.unmount()
+    unmount()
   })
 })
