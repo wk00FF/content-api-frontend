@@ -1,55 +1,49 @@
 # Content API — Frontend
 
-Фронтенд для контент-платформы Content API: лента статей, страница статьи, вложенные комментарии (дерево до 5 уровней), лайки, аутентификация по JWT, real-time обновления через WebSocket, редактор статей (BlockNote), обложки, аватары, профиль, поиск, админ-раздел.
+Фронтенд для контент-платформы Content API: лента статей, страница статьи, вложенные комментарии, лайки, аутентификация по JWT, real-time обновления через WebSocket, редактор статей (BlockNote), обложки, аватары, профиль, поиск, админ-раздел.
 
-Стек: Vite + React + TypeScript + Tailwind CSS v4 + shadcn/ui + React Query + Zustand + Axios + BlockNote + framer-motion + Radix Dialog.
+Бэкенд — отдельный проект (FastAPI + PostgreSQL + Redis). Фронтенд общается с ним по REST и WebSocket.
 
-Бэкенд — отдельный проект (FastAPI + PostgreSQL + Redis). Фронт самодостаточен и общается с бэком по REST и WebSocket.
+## Возможности
 
-## Требования
+- Регистрация и авторизация по JWT (access + refresh).
+- Просмотр ленты статей и отдельной статьи.
+- Создание, редактирование и удаление статей.
+- Редактор статей на BlockNote с загрузкой обложки.
+- Вложенные комментарии и ответы (дерево до 5 уровней).
+- Лайки статей и комментариев.
+- Профиль пользователя: имя, email, смена пароля, загрузка аватара.
+- Административное управление категориями, тегами и пользователями.
+- Поиск статей с debounce.
+- Real-time обновления через WebSocket.
 
-- Node.js 20+ (рекомендуется 20 LTS)
-- npm 10+
-- Docker (опционально)
-- Запущенный бэкенд Content API
+## Технологический стек
 
-## Быстрый старт (dev)
+- Vite + React + TypeScript
+- Tailwind CSS v4 + shadcn/ui (Radix)
+- React Query — серверные данные
+- Zustand — клиентское состояние
+- Axios — HTTP-клиент
+- BlockNote — редактор
+- framer-motion — анимации модалок
+- Vitest — тесты
 
-```bash
-npm install
-copy .env.example .env
-npm run dev
+## Архитектура
+
+```mermaid
+flowchart LR
+    Frontend[React Frontend] -->|REST| ApiClient[Axios API client]
+    ApiClient --> Backend[Backend REST API]
+    Frontend -->|WebSocket| WsClient[WebSocket client]
+    WsClient --> BackendWs[Backend WebSocket]
+    ReactQuery[React Query] -.->|серверные данные, кеш, инвалидация| Frontend
+    Zustand[Zustand] -.->|auth, модалки| Frontend
 ```
 
-Приложение будет доступно на `http://localhost:5173`.
-
-В dev в `.env` — адреса бэкенда (`VITE_API_URL=http://localhost:8000/api/v1`, `VITE_WS_URL=ws://localhost:8000`). Бэкенд должен быть запущен.
-
-## Переменные окружения
-
-| Переменная | По умолчанию (в коде) | Описание |
-|------------|------------------------|----------|
-| `VITE_API_URL` | `/api/v1` | Базовый URL REST API. В dev — `http://localhost:8000/api/v1`. В Docker за nginx — не задаётся (относительный `/api/v1`). |
-| `VITE_WS_URL` | `ws://<window.location.host>` | Базовый URL WebSocket. В dev — `ws://localhost:8000`. В Docker — от текущего хоста. |
-
-Vite вшивает `VITE_*` на этапе сборки. После изменения `.env` — пересборка.
-
-## Запуск в Docker
-
-```bash
-docker compose up --build -d
-docker compose ps
-docker compose logs frontend
-docker compose down
-```
-
-Приложение будет доступно на `http://localhost:8080`.
-
-- `Dockerfile` — multi-stage (node build → nginx runtime).
-- `nginx.conf` — SPA fallback, прокси `/api/`, `/ws/`, `/uploads/` на `host.docker.internal:8000`, кэш статики.
-- `docker-compose.yml` — только `frontend` (`8080:80`), `extra_hosts`.
-
-Контейнер фронта не содержит бэкенд/БД/Redis. Бэкенд запущен отдельно на хосте:8000.
+- React Query управляет серверными данными: кеширование, инвалидация, оптимистичные обновления.
+- Zustand хранит состояние авторизации и стек модальных окон.
+- Axios добавляет Bearer-токен и обновляет access token при 401.
+- WebSocket получает события и синхронизирует кеш React Query.
 
 ## Структура проекта
 
@@ -76,7 +70,7 @@ content-api-frontend/
     ├── features/
     │   ├── articles/            # ArticleCard, ArticleForm, LikeButton
     │   ├── comments/            # CommentItem, CommentForm
-    │   └── modal/               # ModalLayout, registry, *Modal (ArticleForm, Login, Register, CommentForm, ConfirmDelete, CategoryForm, TagForm, Profile)
+    │   └── modal/               # ModalLayout, registry, *Modal
     ├── hooks/                   # useAuth, useArticles, useArticle, useLike, useAdmin, useTags, useDebounce, useArticleMutations
     ├── lib/                     # tokens, errors, comments, media, utils (cn)
     ├── pages/                   # Home, ArticlePage, ArticleEditorPage, Login, Register, admin/*
@@ -85,84 +79,145 @@ content-api-frontend/
     └── ws/                      # client, useWs, handlers, types
 ```
 
-## Архитектура
+## Быстрый запуск
+
+### Требования
+
+- Node.js 20+ (рекомендуется 20 LTS)
+- npm 10+
+- Docker (опционально)
+- Запущенный бэкенд Content API
+
+### Установка зависимостей
+
+```bash
+npm install
+```
+
+### Настройка окружения
+
+```bash
+copy .env.example .env
+```
+
+В `.env` указываются адреса бэкенда:
+
+```
+VITE_API_URL=http://localhost:8000/api/v1
+VITE_WS_URL=ws://localhost:8000
+```
+
+Vite вшивает `VITE_*` на этапе сборки. После изменения `.env` — пересборка.
+
+### Запуск dev-сервера
+
+```bash
+npm run dev
+```
+
+Приложение будет доступно на `http://localhost:5173`.
+
+## Подключение Backend
+
+### Локальная разработка
+
+- Vite запускается на `localhost:5173`.
+- Бэкенд доступен на `localhost:8000`.
+- Используются `VITE_API_URL` и `VITE_WS_URL` из `.env`.
+
+### Запуск frontend в Docker
+
+```bash
+docker compose up --build -d
+docker compose ps
+docker compose logs frontend
+docker compose down
+```
+
+- Приложение доступно на `http://localhost:8080`.
+- `Dockerfile` — multi-stage (node build → nginx runtime).
+- `nginx.conf` — SPA fallback, прокси `/api/`, `/ws/`, `/uploads/` на `host.docker.internal:8000`, кэш статики.
+- `docker-compose.yml` — только `frontend` (`8080:80`), `extra_hosts`.
+- Контейнер frontend не запускает Backend, PostgreSQL или Redis. Бэкенд запускается отдельно на той же машине на порту 8000.
+
+## Основные возможности
 
 ### Аутентификация
 
-- JWT access+refresh в `localStorage`.
+- JWT access + refresh в `localStorage`.
 - `POST /auth/login` — form-data; `POST /auth/refresh` — JSON.
 - `src/api/client.ts`: интерцепторы (Bearer, refresh на 401 с очередью, logout при неудаче; auth-эндпоинты не рекурсят).
-- `store/auth.ts` — zustand (`user`, `token`, `isAuthenticated`, `setAuth`, `logout`, `init`).
+- `store/auth.ts` — Zustand (`user`, `token`, `isAuthenticated`, `setAuth`, `logout`, `init`).
 - Аноним читает; писать — нет.
 
-### Данные (React Query)
-
-- `['articles', params]`, `['article', id]`, `['article-comments', id]`.
-- Лайки — оптимистично (`onMutate`/`onError`/`onSettled`).
-
-### Редактор статей
+### Статьи и редактор
 
 - BlockNote (`@blocknote/react`, `@blocknote/shadcn`) — HTML-контент (`blocksToFullHTML`), тулбар статичный (`FormattingToolbar`), тема `light`.
 - Форма статьи — 2 колонки: редактор слева, мета справа (заголовок, категория, теги, обложка, кнопки).
 - Обложка: загрузка (`POST /articles/{id}/cover`), удаление, превью; `resolveMediaUrl` для относительных путей.
 
-### Комментарии
+### Комментарии и лайки
 
 - Дерево (`GET /articles/{id}/comments`), рекурсивный `CommentItem`, `depth >= 5` — отступ не растёт.
 - Создание/ответ — через модалку `commentForm` (`CommentForm` с `embedded`).
 - Автор — `comment.user?.name` (фолбэк `Пользователь #id` / `Аноним`).
+- Лайки статей и комментариев — оптимистично (`onMutate`/`onError`/`onSettled`).
 
-### Аватары/профиль
+### Профиль и аватары
 
 - `POST /users/me/avatar` (multipart), `UserAvatar` + `resolveMediaUrl`.
 - `ProfileModal`: имя/email (`PUT /users/me`), смена пароля (`POST /users/me/password`), загрузка аватара.
 
-### Модалки
+### Административный раздел
 
-- База: Radix Dialog + framer-motion, стек (`store/modal.ts`: `push/pop`), `ModalHost` (`Dialog open={stack.length > 0}`, `AnimatePresence`, сброс `pointer-events`/`aria-hidden` на `body` при пустом стеке), `ModalLayout` (overlay, offset/scale по depth, `[X]`, `max-h-[90vh]`, скролл).
-- Реестр `features/modal/registry.tsx`: articleForm, login, register, commentForm, confirmDelete, categoryForm, tagForm, profile.
+- Управление категориями, тегами и пользователями.
 - Удаление в админке — через `confirmDelete`.
 
-## WebSocket
-
-- `/ws/articles`, `/ws/article/{id}` (read-only), токен в query.
-- `ws/client.ts`: соединение на path, reconnect (backoff 1s→30s), не переподключается на 1008, дедуп по `event_id`, рефкаунт подписчиков (закрытие только при 0).
-- `useWsChannel`, `handlers.ts` (применение к кэшам, invalidate fallback).
-
-## Поиск
+### Поиск
 
 - `Home`: поле поиска + `useDebounce` (350ms), `search` в `GET /articles/`; пустое состояние по `debouncedSearch`.
 
-## Скрипты
+### WebSocket
 
-| Скрипт | Описание |
-|--------|----------|
-| `npm run dev` | Dev-сервер Vite (`5173`) |
-| `npm run build` | `tsc -b && vite build` |
-| `npm run preview` | Предпросмотр |
-| `npm run lint` | ESLint |
-| `npm run test` | Vitest (run) |
-| `npm run test:watch` | Vitest (watch) |
-| `npm run test:coverage` | Vitest + coverage |
+- `/ws/articles` и `/ws/article/{id}` — публичные каналы (без токена).
+- `/ws/users` — защищённый канал.
+- Для `/ws/users` фронтенд получает одноразовый ticket через `POST /api/v1/auth/ws-ticket` и передаёт его в WebSocket URL как query-параметр `ticket`. JWT в query-параметрах не используется.
+- `ws/client.ts`: соединение на path, reconnect (backoff 1s→30s), не переподключается на 1008, дедуп по `event_id`, рефкаунт подписчиков (закрытие только при 0).
+- `useWsChannel`, `handlers.ts` (применение к кэшам, invalidate fallback).
 
-## Сборка и проверки
+## Управление состоянием
+
+- React Query — серверные данные, кеширование и инвалидация.
+- Zustand — состояние авторизации и модальных окон.
+- Axios — HTTP-клиент, Bearer-токен и обновление access token.
+- WebSocket — получение событий и синхронизация кеша.
+
+## Тестирование и проверки
 
 ```bash
 npm run lint
 npm run build
 npm run test
+npm run test:coverage
 ```
 
-CI (`.github/workflows/ci.yml`) — lint + build + test на push/PR в `main`.
+- `npm run lint` — ESLint.
+- `npm run build` — `tsc -b && vite build`.
+- `npm run test` — Vitest (run).
+- `npm run test:coverage` — Vitest + coverage.
 
-## Известные ограничения / техдолг
+Тесты покрывают чистые утилиты и часть компонентов/хуков (например, `ArticleCard`, `ArticleForm`, `CommentForm`, `ProfileModal`, `AdminRoute`, `Header`, `useArticleMutations`, `useLike`, `useAdmin`, `client`, `ws/client`, `ws/handlers`, `ws/types`). Компоненты и хуки покрыты частично.
 
-См. `TECHDEBT.md`. Коротко:
-- Тесты — только на чистые утилиты; нет тестов на компоненты/хуки.
-- `ws/client.ts` — относительный импорт токенов (косметика).
+CI (`.github/workflows/ci.yml`) — lint + build на push/PR в `main` и `master`. Тесты в CI не запускаются.
+
+## Известные ограничения
+
+- Тесты покрывают не все компоненты и хуки.
 - Тёмная тема убрана; при возврате — восстановить.
-- `LikeButton` — можно добавить transition/scale.
-- `AdminTabs` — `aria-current`.
+
+## Связанный проект — Backend
+
+https://github.com/wk00FF/content-api
 
 ## Автор
 
