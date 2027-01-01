@@ -12,6 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { getApiErrorMessage } from '@/lib/errors'
 import { countComments } from '@/lib/comments'
 import { resolveMediaUrl } from '@/lib/media'
+import { sanitizeArticleHtml } from '@/lib/sanitize'
 import { LikeButton } from '@/features/articles/LikeButton'
 import { useArticleLike } from '@/hooks/useLike'
 import { useDeleteArticle } from '@/hooks/useArticleMutations'
@@ -175,7 +176,7 @@ export function ArticlePage() {
           >
             <div
               className="ProseMirror bn-editor bn-default-styles"
-              dangerouslySetInnerHTML={{ __html: article.content }}
+              dangerouslySetInnerHTML={{ __html: sanitizeArticleHtml(article.content) }}
             />
           </div>
         ) : (

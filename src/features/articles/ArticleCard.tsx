@@ -6,6 +6,7 @@ import type { Article } from '@/types/article'
 import { UserAvatar } from '@/components/ui/user-avatar'
 import { MessageCircle } from 'lucide-react'
 import { resolveMediaUrl } from '@/lib/media'
+import { sanitizeArticleHtml } from '@/lib/sanitize'
 
 export function ArticleCard({ article }: { article: Article }) {
   const like = useArticleLike(article.id)
@@ -58,7 +59,7 @@ export function ArticleCard({ article }: { article: Article }) {
           >
             <div
               className="ProseMirror bn-editor bn-default-styles"
-              dangerouslySetInnerHTML={{ __html: article.content }}
+              dangerouslySetInnerHTML={{ __html: sanitizeArticleHtml(article.content) }}
             />
           </div>
         </div>
