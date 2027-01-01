@@ -60,8 +60,8 @@ export function ArticleForm({ initial, onDone }: ArticleFormProps) {
     load()
   }, [editor, initial?.content])
 
-  const { data: categories, isLoading: categoriesLoading } = useCategories()
-  const { data: tags, isLoading: tagsLoading } = useTags()
+  const { data: categories, isLoading: categoriesLoading, isError: categoriesError, error: categoriesLoadError } = useCategories()
+  const { data: tags, isLoading: tagsLoading, isError: tagsError, error: tagsLoadError } = useTags()
 
   const createMutation = useCreateArticle()
   const updateMutation = useUpdateArticle(isEdit ? initial!.id : 0)
@@ -129,7 +129,7 @@ export function ArticleForm({ initial, onDone }: ArticleFormProps) {
 
   const isPending = createMutation.isPending || updateMutation?.isPending
 
-  const isLoading = categoriesLoading || tagsLoading
+  const isLoading = (categoriesLoading && !categoriesError) || (tagsLoading && !tagsError)
 
   const handleTagToggle = (id: number) => {
     const next = new Set(tagIds)
@@ -144,7 +144,10 @@ export function ArticleForm({ initial, onDone }: ArticleFormProps) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (isSubmittingRef.current) return
-    if (!title.trim()) return
+    if (!title.trim()) {
+      toast.error('Заголовок не может быть пустым')
+      return
+    }
 
     isSubmittingRef.current = true
     try {
@@ -240,6 +243,11 @@ export function ArticleForm({ initial, onDone }: ArticleFormProps) {
           {categoriesLoading && (
             <p className="text-xs text-muted-foreground">Загрузка категорий...</p>
           )}
+          {categoriesError && (
+            <p className="text-xs text-destructive">
+              Не удалось загрузить категории: {getApiErrorMessage(categoriesLoadError, 'ошибка загрузки')}
+            </p>
+          )}
         </div>
 
         <div className="space-y-1.5">
@@ -271,6 +279,11 @@ export function ArticleForm({ initial, onDone }: ArticleFormProps) {
           </div>
           {tagsLoading && (
             <p className="text-xs text-muted-foreground">Загрузка тегов...</p>
+          )}
+          {tagsError && (
+            <p className="text-xs text-destructive">
+              Не удалось загрузить теги: {getApiErrorMessage(tagsLoadError, 'ошибка загрузки')}
+            </p>
           )}
         </div>
 
