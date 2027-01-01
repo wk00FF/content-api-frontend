@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { createArticle, deleteArticle, deleteCover, updateArticle } from '@/api/articles'
 import { getApiErrorMessage } from '@/lib/errors'
+import { getAuthGeneration } from '@/lib/authGeneration'
 import type { ArticleCreate } from '@/types/article'
 
 export function useCreateArticle() {
@@ -9,11 +10,14 @@ export function useCreateArticle() {
 
   return useMutation({
     mutationFn: (payload: ArticleCreate) => createArticle(payload),
-    onSuccess: () => {
+    onMutate: () => ({ generation: getAuthGeneration() }),
+    onSuccess: (_data, _vars, ctx) => {
+      if (ctx?.generation !== getAuthGeneration()) return
       toast.success('Статья создана')
       queryClient.invalidateQueries({ queryKey: ['articles'] })
     },
-    onError: (error) => {
+    onError: (error, _vars, ctx) => {
+      if (ctx?.generation !== getAuthGeneration()) return
       toast.error(getApiErrorMessage(error, 'Не удалось создать статью'))
     },
   })
@@ -24,12 +28,15 @@ export function useUpdateArticle(id: number) {
 
   return useMutation({
     mutationFn: (payload: ArticleCreate) => updateArticle(id, payload),
-    onSuccess: () => {
+    onMutate: () => ({ generation: getAuthGeneration() }),
+    onSuccess: (_data, _vars, ctx) => {
+      if (ctx?.generation !== getAuthGeneration()) return
       toast.success('Статья обновлена')
       queryClient.invalidateQueries({ queryKey: ['article', id] })
       queryClient.invalidateQueries({ queryKey: ['articles'] })
     },
-    onError: (error) => {
+    onError: (error, _vars, ctx) => {
+      if (ctx?.generation !== getAuthGeneration()) return
       toast.error(getApiErrorMessage(error, 'Не удалось обновить статью'))
     },
   })
@@ -40,7 +47,9 @@ export function useDeleteArticle(id: number) {
 
   return useMutation({
     mutationFn: () => deleteArticle(id),
-    onSuccess: () => {
+    onMutate: () => ({ generation: getAuthGeneration() }),
+    onSuccess: (_data, _vars, ctx) => {
+      if (ctx?.generation !== getAuthGeneration()) return
       toast.success('Статья удалена')
       queryClient.removeQueries({
         queryKey: ['article', id],
@@ -52,7 +61,8 @@ export function useDeleteArticle(id: number) {
       })
       queryClient.invalidateQueries({ queryKey: ['articles'] })
     },
-    onError: (error) => {
+    onError: (error, _vars, ctx) => {
+      if (ctx?.generation !== getAuthGeneration()) return
       toast.error(getApiErrorMessage(error, 'Не удалось удалить статью'))
     },
   })
@@ -63,12 +73,15 @@ export function useDeleteCover(id: number) {
 
   return useMutation({
     mutationFn: () => deleteCover(id),
-    onSuccess: () => {
+    onMutate: () => ({ generation: getAuthGeneration() }),
+    onSuccess: (_data, _vars, ctx) => {
+      if (ctx?.generation !== getAuthGeneration()) return
       toast.success('Обложка удалена')
       queryClient.invalidateQueries({ queryKey: ['article', id] })
       queryClient.invalidateQueries({ queryKey: ['articles'] })
     },
-    onError: (error) => {
+    onError: (error, _vars, ctx) => {
+      if (ctx?.generation !== getAuthGeneration()) return
       toast.error(getApiErrorMessage(error, 'Не удалось удалить обложку'))
     },
   })

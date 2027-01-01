@@ -16,12 +16,6 @@ export const queryClient = new QueryClient({
         return failureCount < 3
       },
     },
-    mutations: {
-      retry: (failureCount, error) => {
-        if (isFinalClientError(error)) return false
-        return failureCount < 1
-      },
-    },
   },
 })
 
