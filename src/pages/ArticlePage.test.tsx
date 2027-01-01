@@ -59,7 +59,7 @@ describe('ArticlePage', () => {
   afterEach(() => vi.clearAllMocks())
 
   it('статья отображается, пока комментарии загружаются', async () => {
-    mockedGetArticle.mockResolvedValue(makeArticle() as any)
+    mockedGetArticle.mockResolvedValue(makeArticle() as never)
     mockedGetComments.mockImplementation(() => new Promise(() => {}))
     const { container, unmount } = renderPage()
     await act(async () => { await new Promise((r) => setTimeout(r, 50)) })
@@ -68,7 +68,7 @@ describe('ArticlePage', () => {
   })
 
   it('статья отображается при ошибке загрузки комментариев', async () => {
-    mockedGetArticle.mockResolvedValue(makeArticle() as any)
+    mockedGetArticle.mockResolvedValue(makeArticle() as never)
     mockedGetComments.mockRejectedValue(new Error('fail'))
     const { container, unmount } = renderPage()
     await act(async () => { await new Promise((r) => setTimeout(r, 50)) })
