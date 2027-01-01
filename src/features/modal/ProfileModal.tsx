@@ -18,6 +18,8 @@ export function ProfileModal({ props: _props }: { props?: Record<string, unknown
   const { user, setAuth } = useAuth()
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const profileSubmitLock = useRef(false)
+  const passwordSubmitLock = useRef(false)
 
   async function handleAvatarChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
@@ -61,10 +63,12 @@ export function ProfileModal({ props: _props }: { props?: Record<string, unknown
 
   async function handleSaveProfile(e: React.FormEvent) {
     e.preventDefault()
+    if (profileSubmitLock.current) return
     if (!name.trim() || !email.trim()) {
       toast.error('Имя и email обязательны')
       return
     }
+    profileSubmitLock.current = true
     const generation = getAuthGeneration()
     setSavingProfile(true)
     try {
@@ -77,14 +81,18 @@ export function ProfileModal({ props: _props }: { props?: Record<string, unknown
       }
       toast.success('Профиль обновлён')
     } catch (error: unknown) {
-      toast.error(getApiErrorMessage(error, 'Ошибка обновления профиля'))
+      if (generation === getAuthGeneration()) {
+        toast.error(getApiErrorMessage(error, 'Ошибка обновления профиля'))
+      }
     } finally {
+      profileSubmitLock.current = false
       setSavingProfile(false)
     }
   }
 
   async function handleChangePassword(e: React.FormEvent) {
     e.preventDefault()
+    if (passwordSubmitLock.current) return
     if (newPassword.length < 8) {
       toast.error('Новый пароль должен быть не короче 8 символов')
       return
@@ -93,16 +101,22 @@ export function ProfileModal({ props: _props }: { props?: Record<string, unknown
       toast.error('Пароли не совпадают')
       return
     }
+    passwordSubmitLock.current = true
+    const generation = getAuthGeneration()
     setChangingPassword(true)
     try {
       await changePassword({ old_password: oldPassword, new_password: newPassword })
+      if (generation !== getAuthGeneration()) return
       toast.success('Пароль изменён')
       setOldPassword('')
       setNewPassword('')
       setConfirmPassword('')
     } catch (error: unknown) {
-      toast.error(getApiErrorMessage(error, 'Ошибка смены пароля'))
+      if (generation === getAuthGeneration()) {
+        toast.error(getApiErrorMessage(error, 'Ошибка смены пароля'))
+      }
     } finally {
+      passwordSubmitLock.current = false
       setChangingPassword(false)
     }
   }
