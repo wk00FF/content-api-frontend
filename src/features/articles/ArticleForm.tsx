@@ -78,10 +78,7 @@ export function ArticleForm({ initial, onDone }: ArticleFormProps) {
       toast.success('Обложка загружена')
     } catch (error: unknown) {
       toast.error(getApiErrorMessage(error, 'Не удалось загрузить обложку'))
-      if (previewUrl) {
-        URL.revokeObjectURL(previewUrl)
-        setPreviewUrl(null)
-      }
+      setPreviewUrl(null)
     } finally {
       setIsUploadingCover(false)
       if (fileInputRef.current) fileInputRef.current.value = ''
