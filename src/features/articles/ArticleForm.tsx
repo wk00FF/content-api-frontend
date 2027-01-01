@@ -42,6 +42,7 @@ export function ArticleForm({ initial, onDone }: ArticleFormProps) {
   const [isUploadingCover, setIsUploadingCover] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const isSubmittingRef = useRef(false)
+  const isUploadingCoverRef = useRef(false)
 
   useEffect(() => {
     if (!previewUrl) return
@@ -80,6 +81,7 @@ export function ArticleForm({ initial, onDone }: ArticleFormProps) {
       toast.error(getApiErrorMessage(error, 'Не удалось загрузить обложку'))
       setPreviewUrl(null)
     } finally {
+      isUploadingCoverRef.current = false
       setIsUploadingCover(false)
       if (fileInputRef.current) fileInputRef.current.value = ''
     }
@@ -118,9 +120,12 @@ export function ArticleForm({ initial, onDone }: ArticleFormProps) {
       return
     }
 
+    if (isUploadingCoverRef.current) return
+
     const url = URL.createObjectURL(file)
     setPreviewUrl(url)
 
+    isUploadingCoverRef.current = true
     void uploadNewCover(file)
   }
 
