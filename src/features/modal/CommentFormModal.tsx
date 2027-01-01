@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { CommentForm } from '@/features/comments/CommentForm'
@@ -9,12 +10,22 @@ export interface CommentFormModalProps {
   props?: ModalProps
 }
 
+function isValidArticleId(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0
+}
+
 export function CommentFormModal({ props }: CommentFormModalProps) {
   const pop = useModalStore((state) => state.pop)
   const articleId = props?.articleId as number | undefined
   const parentId = props?.parentId as number | undefined
 
-  if (!articleId) return null
+  useEffect(() => {
+    if (!isValidArticleId(articleId)) {
+      pop()
+    }
+  }, [articleId, pop])
+
+  if (!isValidArticleId(articleId)) return null
 
   const isReply = !!parentId
 
