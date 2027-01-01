@@ -223,4 +223,70 @@ describe('auth store race condition', () => {
     expect(useAuthStore.getState().isInitialized).toBe(true)
     expect(useAuthStore.getState().token).toBe('access-token')
   })
+
+  it('временная сетевая ошибка не удаляет токены', async () => {
+    localStorage.setItem('access_token', 'access-token')
+    localStorage.setItem('refresh_token', 'refresh-token')
+    mockedGetMe.mockRejectedValue(new Error('Network Error'))
+
+    await useAuthStore.getState().init()
+
+    expect(localStorage.getItem('access_token')).toBe('access-token')
+    expect(localStorage.getItem('refresh_token')).toBe('refresh-token')
+    expect(useAuthStore.getState().isAuthenticated).toBe(false)
+    expect(useAuthStore.getState().isInitialized).toBe(true)
+  })
+
+  it('HTTP 500 не удаляет токены', async () => {
+    localStorage.setItem('access_token', 'access-token')
+    localStorage.setItem('refresh_token', 'refresh-token')
+    const err = new Error('Server Error') as Error & { response: { status: number } }
+    err.response = { status: 500 }
+    mockedGetMe.mockRejectedValue(err)
+
+    await useAuthStore.getState().init()
+
+    expect(localStorage.getItem('access_token')).toBe('access-token')
+    expect(localStorage.getItem('refresh_token')).toBe('refresh-token')
+    expect(useAuthStore.getState().isAuthenticated).toBe(false)
+  })
+
+  it('окончательная ошибка авторизации приводит к logout', async () => {
+    localStorage.setItem('access_token', 'access-token')
+    localStorage.setItem('refresh_token', 'refresh-token')
+    const err = new Error('Unauthorized') as Error & { response: { status: number } }
+    err.response = { status: 401 }
+    mockedGetMe.mockRejectedValue(err)
+
+    await useAuthStore.getState().init()
+
+    expect(localStorage.getItem('access_token')).toBeNull()
+    expect(localStorage.getItem('refresh_token')).toBeNull()
+    expect(useAuthStore.getState().isAuthenticated).toBe(false)
+  })
+
+  it('устаревший init не меняет новую сессию при ошибке', async () => {
+    const newUser = makeUser(2, 'new@example.com')
+    localStorage.setItem('access_token', 'access-old')
+    localStorage.setItem('refresh_token', 'refresh-old')
+
+    let rejectGetMe!: (err: Error) => void
+    const getMePromise = new Promise<User>((_resolve, reject) => {
+      rejectGetMe = reject
+    })
+    mockedGetMe.mockImplementation(() => getMePromise)
+
+    const initPromise = useAuthStore.getState().init()
+
+    useAuthStore.getState().setAuth(newUser, { access: 'access-new', refresh: 'refresh-new' })
+
+    const err = new Error('Unauthorized') as Error & { response: { status: number } }
+    err.response = { status: 401 }
+    rejectGetMe(err)
+    await initPromise
+
+    expect(useAuthStore.getState().user).toEqual(newUser)
+    expect(useAuthStore.getState().isAuthenticated).toBe(true)
+    expect(localStorage.getItem('access_token')).toBe('access-new')
+  })
 })
