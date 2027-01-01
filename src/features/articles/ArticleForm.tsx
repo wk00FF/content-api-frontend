@@ -146,6 +146,18 @@ export function ArticleForm({ initial, onDone }: ArticleFormProps) {
 
     const html = await editor.blocksToFullHTML(editor.document)
 
+    // Проверяем, что в редакторе есть реальное содержимое, а не только
+    // пустые блоки/пробелы/HTML-теги.
+    const textContent = html
+      .replace(/<[^>]*>/g, ' ')
+      .replace(/&nbsp;/gi, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+    if (!textContent) {
+      toast.error('Содержание статьи не может быть пустым')
+      return
+    }
+
     const payload: ArticleCreate = {
       title: title.trim(),
       content: html,
