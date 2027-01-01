@@ -116,13 +116,13 @@ export function ArticleForm({ initial, onDone }: ArticleFormProps) {
       return
     }
 
-    const url = URL.createObjectURL(file)
-    setPreviewUrl(url)
-
     if (!isEdit) {
       toast.info('Обложку можно добавить после создания статьи')
       return
     }
+
+    const url = URL.createObjectURL(file)
+    setPreviewUrl(url)
 
     void uploadNewCover(file)
   }
