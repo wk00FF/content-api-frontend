@@ -41,6 +41,7 @@ export function ArticleForm({ initial, onDone }: ArticleFormProps) {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [isUploadingCover, setIsUploadingCover] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const isSubmittingRef = useRef(false)
 
   useEffect(() => {
     if (!previewUrl) return
@@ -142,41 +143,47 @@ export function ArticleForm({ initial, onDone }: ArticleFormProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (isSubmittingRef.current) return
     if (!title.trim()) return
 
-    const html = await editor.blocksToFullHTML(editor.document)
-
-    // Проверяем, что в редакторе есть реальное содержимое, а не только
-    // пустые блоки/пробелы/HTML-теги.
-    const textContent = html
-      .replace(/<[^>]*>/g, ' ')
-      .replace(/&nbsp;/gi, ' ')
-      .replace(/\s+/g, ' ')
-      .trim()
-    if (!textContent) {
-      toast.error('Содержание статьи не может быть пустым')
-      return
-    }
-
-    const payload: ArticleCreate = {
-      title: title.trim(),
-      content: html,
-      category_id: categoryId ?? undefined,
-      tag_ids: Array.from(tagIds).length ? Array.from(tagIds) : undefined,
-    }
-
+    isSubmittingRef.current = true
     try {
-      if (isEdit && updateMutation) {
-        await updateMutation.mutateAsync(payload)
-        if (onDone) onDone()
-        else navigate(`/articles/${initial!.id}`)
-      } else {
-        const res = await createMutation.mutateAsync(payload)
-        if (onDone) onDone()
-        else navigate(`/articles/${res.id}`)
+      const html = await editor.blocksToFullHTML(editor.document)
+
+      // Проверяем, что в редакторе есть реальное содержимое, а не только
+      // пустые блоки/пробелы/HTML-теги.
+      const textContent = html
+        .replace(/<[^>]*>/g, ' ')
+        .replace(/&nbsp;/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+      if (!textContent) {
+        toast.error('Содержание статьи не может быть пустым')
+        return
       }
-    } catch {
-      // Ошибка уже показана в onError хука
+
+      const payload: ArticleCreate = {
+        title: title.trim(),
+        content: html,
+        category_id: categoryId ?? undefined,
+        tag_ids: Array.from(tagIds).length ? Array.from(tagIds) : undefined,
+      }
+
+      try {
+        if (isEdit && updateMutation) {
+          await updateMutation.mutateAsync(payload)
+          if (onDone) onDone()
+          else navigate(`/articles/${initial!.id}`)
+        } else {
+          const res = await createMutation.mutateAsync(payload)
+          if (onDone) onDone()
+          else navigate(`/articles/${res.id}`)
+        }
+      } catch {
+        // Ошибка уже показана в onError хука
+      }
+    } finally {
+      isSubmittingRef.current = false
     }
   }
 
