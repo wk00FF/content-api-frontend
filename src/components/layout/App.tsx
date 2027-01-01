@@ -17,6 +17,7 @@ const ArticleEditorPage = lazy(() => import('@/pages/ArticleEditorPage').then((m
 const CategoriesAdmin = lazy(() => import('@/pages/admin/CategoriesAdmin').then((m) => ({ default: m.CategoriesAdmin })))
 const TagsAdmin = lazy(() => import('@/pages/admin/TagsAdmin').then((m) => ({ default: m.TagsAdmin })))
 const UsersAdmin = lazy(() => import('@/pages/admin/UsersAdmin').then((m) => ({ default: m.UsersAdmin })))
+const NotFoundPage = lazy(() => import('@/pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })))
 
 function PageFallback() {
   return (
@@ -50,6 +51,7 @@ export function App() {
                 <Route path="/admin/tags" element={<TagsAdmin />} />
                 <Route path="/admin/users" element={<UsersAdmin />} />
               </Route>
+              <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </Suspense>
         </main>
