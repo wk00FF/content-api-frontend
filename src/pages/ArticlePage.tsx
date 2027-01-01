@@ -39,9 +39,7 @@ export function ArticlePage() {
     }
   })
 
-  const isLoading = articleLoading || commentsLoading
-  const isError = articleError || commentsError
-  const error = articleErrorData ?? commentsErrorData
+  const isLoading = articleLoading
 
   if (isLoading) {
     return (
@@ -61,11 +59,11 @@ export function ArticlePage() {
     )
   }
 
-  if (isError) {
+  if (articleError) {
     return (
       <div className="container-page py-8 flex flex-col items-center justify-center text-center">
         <AlertCircle className="h-12 w-12 text-destructive mb-4" />
-        <p className="text-destructive">{getApiErrorMessage(error, 'Ошибка загрузки')}</p>
+        <p className="text-destructive">{getApiErrorMessage(articleErrorData, 'Ошибка загрузки')}</p>
       </div>
     )
   }
@@ -234,7 +232,19 @@ export function ArticlePage() {
             </Button>
           </div>
         )}
-        {comments && comments.length > 0 ? (
+        {commentsError ? (
+          <div className="flex flex-col items-center justify-center py-8 text-center">
+            <AlertCircle className="h-10 w-10 text-destructive mb-3" />
+            <p className="text-sm text-destructive">
+              {getApiErrorMessage(commentsErrorData, 'Не удалось загрузить комментарии')}
+            </p>
+          </div>
+        ) : commentsLoading ? (
+          <div className="space-y-3">
+            <Skeleton className="h-24 w-full rounded-2xl" />
+            <Skeleton className="h-24 w-full rounded-2xl" />
+          </div>
+        ) : comments && comments.length > 0 ? (
           <div className="space-y-3">
             {comments.map((comment) => (
               <CommentItem key={comment.id} comment={comment} articleId={articleId} />
