@@ -1,11 +1,12 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Mail, Lock, User } from 'lucide-react'
 import { register, login, getMe } from '@/api/auth'
 import { useAuthStore } from '@/store/auth'
-import { setTokens } from '@/lib/tokens'
+import { setTokens, clearTokens } from '@/lib/tokens'
 import { getApiErrorMessage } from '@/lib/errors'
 import { useModalStore } from '@/store/modal'
+import { getAuthGeneration, incrementAuthGeneration } from '@/lib/authGeneration'
 import { DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -20,6 +21,7 @@ export function RegisterModal() {
   const pop = useModalStore((state) => state.pop)
   const push = useModalStore((state) => state.push)
   const setAuth = useAuthStore((state) => state.setAuth)
+  const submitLock = useRef(false)
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -40,16 +42,37 @@ export function RegisterModal() {
 
     if (hasError) return
 
+    if (submitLock.current) return
+    submitLock.current = true
     setLoading(true)
+
+    let generation = getAuthGeneration()
 
     try {
       await register({ name, email, password })
+      if (generation !== getAuthGeneration()) return
+
       const tokenResponse = await login({ email, password })
+      if (generation !== getAuthGeneration()) return
+
+      incrementAuthGeneration()
+      generation = getAuthGeneration()
       setTokens({
         access: tokenResponse.access_token,
         refresh: tokenResponse.refresh_token,
       })
-      const user = await getMe()
+
+      let user
+      try {
+        user = await getMe()
+      } catch (getMeError) {
+        if (generation === getAuthGeneration()) {
+          clearTokens()
+        }
+        throw getMeError
+      }
+      if (generation !== getAuthGeneration()) return
+
       setAuth(user, {
         access: tokenResponse.access_token,
         refresh: tokenResponse.refresh_token,
@@ -57,8 +80,11 @@ export function RegisterModal() {
       pop()
       toast.success('Регистрация выполнена')
     } catch (error: unknown) {
-      toast.error(getApiErrorMessage(error, 'Ошибка регистрации'))
+      if (generation === getAuthGeneration()) {
+        toast.error(getApiErrorMessage(error, 'Ошибка регистрации'))
+      }
     } finally {
+      submitLock.current = false
       setLoading(false)
     }
   }
