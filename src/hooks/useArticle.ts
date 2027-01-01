@@ -3,11 +3,11 @@ import { getArticle, getArticleComments } from '@/api/articles'
 import type { Article } from '@/types/article'
 import type { Comment } from '@/types/comment'
 
-export function useArticle(id: number) {
+export function useArticle(id: number, enabled: boolean = true) {
   return useQuery<Article, Error>({
     queryKey: ['article', id],
     queryFn: () => getArticle(id),
-    enabled: Number.isFinite(id),
+    enabled: enabled && Number.isFinite(id),
   })
 }
 

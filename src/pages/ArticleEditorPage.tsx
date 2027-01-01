@@ -11,10 +11,26 @@ export function ArticleEditorPage() {
   const { id } = useParams<{ id: string }>()
   const articleId = id ? Number(id) : NaN
   const navigate = useNavigate()
-  const { isAuthenticated, user } = useAuth()
+  const { isAuthenticated, user, isInitialized } = useAuth()
 
-  const { data: article, isLoading, isError, error } = useArticle(articleId)
+  const { data: article, isLoading, isError, error } = useArticle(
+    articleId,
+    isInitialized && isAuthenticated,
+  )
   const validId = Number.isFinite(articleId)
+
+  if (!isInitialized) {
+    return (
+      <Card className="p-6 max-w-2xl mx-auto rounded-2xl border border-border bg-card">
+        <Skeleton className="h-9 w-32 rounded-xl" />
+        <div className="space-y-3 mt-4">
+          <Skeleton className="h-6 w-24 rounded-full" />
+          <Skeleton className="h-10 w-3/4" />
+          <Skeleton className="h-4 w-1/2" />
+        </div>
+      </Card>
+    )
+  }
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />
