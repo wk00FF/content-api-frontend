@@ -6,18 +6,19 @@ import { Navigate } from 'react-router-dom'
 import { getApiErrorMessage } from '@/lib/errors'
 import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { NotFoundPage } from './NotFoundPage'
 
 export function ArticleEditorPage() {
   const { id } = useParams<{ id: string }>()
   const articleId = id ? Number(id) : NaN
+  const validId = Number.isSafeInteger(articleId) && articleId > 0
   const navigate = useNavigate()
   const { isAuthenticated, user, isInitialized } = useAuth()
 
   const { data: article, isLoading, isError, error } = useArticle(
-    articleId,
-    isInitialized && isAuthenticated,
+    validId ? articleId : 0,
+    isInitialized && isAuthenticated && validId,
   )
-  const validId = Number.isFinite(articleId)
 
   if (!isInitialized) {
     return (
@@ -34,6 +35,10 @@ export function ArticleEditorPage() {
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />
+  }
+
+  if (!validId) {
+    return <NotFoundPage />
   }
 
   if (isLoading) {

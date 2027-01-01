@@ -168,3 +168,44 @@ expect(container.textContent).not.toContain('Login page')
     unmount()
   })
 })
+
+describe('ArticleEditorPage: некорректный ID', () => {
+  beforeEach(() => {
+    resetStore()
+    vi.clearAllMocks()
+  })
+
+  afterEach(() => {
+    resetStore()
+    vi.restoreAllMocks()
+  })
+
+  it.each(['/articles/abc/edit', '/articles/1.5/edit', '/articles/0/edit'])(
+    'показывает 404 на %s и не запрашивает статью',
+    async (path) => {
+      useAuthStore.setState({ isInitialized: true, isAuthenticated: true, user: makeUser(1) })
+      mockedGetArticle.mockResolvedValue(makeArticle(1, 1))
+
+      const { container, unmount } = renderEditor(path)
+
+      expect(container.textContent).toContain('Страница не найдена')
+      expect(container.textContent).not.toContain('Login page')
+      expect(mockedGetArticle).not.toHaveBeenCalled()
+
+      unmount()
+    },
+  )
+
+  it('корректный ID продолжает открывать редактор', async () => {
+    useAuthStore.setState({ isInitialized: true, isAuthenticated: true, user: makeUser(1) })
+    mockedGetArticle.mockResolvedValue(makeArticle(1, 1))
+
+    const { container, unmount } = renderEditor('/articles/1/edit')
+
+    expect(mockedGetArticle).toHaveBeenCalledWith(1)
+    expect(container.textContent).not.toContain('Страница не найдена')
+    expect(container.textContent).not.toContain('Нет доступа к редактированию')
+
+    unmount()
+  })
+})
