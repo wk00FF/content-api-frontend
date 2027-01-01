@@ -3,6 +3,7 @@ import type { User } from '@/types'
 import { getAccessToken, getRefreshToken, setTokens, clearTokens } from '@/lib/tokens'
 import { getMe } from '@/api/auth'
 import { getAuthGeneration, incrementAuthGeneration } from '@/lib/authGeneration'
+import { queryClient } from '@/lib/queryClient'
 
 type AuthState = {
   user: User | null
@@ -23,6 +24,9 @@ export const useAuthStore = create<AuthState>((set) => ({
   setAuth: (user: User, tokens: { access: string; refresh: string }) => {
     incrementAuthGeneration()
     setTokens(tokens)
+    void queryClient.cancelQueries()
+    queryClient.getQueryCache().clear()
+    queryClient.getMutationCache().clear()
     set({ user, token: tokens.access, isAuthenticated: true, isInitialized: true })
   },
   setUser: (user: User) => {
@@ -31,6 +35,9 @@ export const useAuthStore = create<AuthState>((set) => ({
   logout: () => {
     incrementAuthGeneration()
     clearTokens()
+    void queryClient.cancelQueries()
+    queryClient.getQueryCache().clear()
+    queryClient.getMutationCache().clear()
     set({ user: null, token: null, isAuthenticated: false, isInitialized: true })
   },
   init: async () => {

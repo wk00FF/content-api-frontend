@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { Toaster } from '@/components/ui/sonner'
 import { Header } from '@/components/layout/Header'
@@ -7,6 +7,7 @@ import { ModalHost } from '@/components/layout/ModalHost'
 import { AdminRoute } from '@/components/layout/AdminRoute'
 
 import { useAuthStore } from '@/store/auth'
+import { queryClient } from '@/lib/queryClient'
 
 const Home = lazy(() => import('@/pages/Home').then((m) => ({ default: m.Home })))
 const Login = lazy(() => import('@/pages/Login').then((m) => ({ default: m.Login })))
@@ -16,8 +17,6 @@ const ArticleEditorPage = lazy(() => import('@/pages/ArticleEditorPage').then((m
 const CategoriesAdmin = lazy(() => import('@/pages/admin/CategoriesAdmin').then((m) => ({ default: m.CategoriesAdmin })))
 const TagsAdmin = lazy(() => import('@/pages/admin/TagsAdmin').then((m) => ({ default: m.TagsAdmin })))
 const UsersAdmin = lazy(() => import('@/pages/admin/UsersAdmin').then((m) => ({ default: m.UsersAdmin })))
-
-const queryClient = new QueryClient()
 
 function PageFallback() {
   return (
