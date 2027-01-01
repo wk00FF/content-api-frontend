@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTagsAdmin } from '@/hooks/useAdmin'
 import { DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -17,6 +17,7 @@ export function TagFormModal({ props }: TagFormModalProps) {
   const [error, setError] = useState('')
   const pop = useModalStore((state) => state.pop)
   const { create, update } = useTagsAdmin()
+  const submitLock = useRef(false)
 
   const initial = (props?.initial as Tag | null | undefined) ?? null
   const isEdit = !!initial
@@ -24,6 +25,7 @@ export function TagFormModal({ props }: TagFormModalProps) {
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (submitLock.current) return
     const trimmed = name.trim()
     if (!trimmed) {
       setError('Название не может быть пустым')
@@ -31,13 +33,18 @@ export function TagFormModal({ props }: TagFormModalProps) {
     }
     setError('')
 
+    submitLock.current = true
+    const release = () => {
+      submitLock.current = false
+    }
+
     if (isEdit && initial) {
       update.mutate(
         { id: initial.id, name: trimmed },
-        { onSuccess: () => pop() },
+        { onSuccess: () => { pop(); release() }, onError: () => release() },
       )
     } else {
-      create.mutate(trimmed, { onSuccess: () => pop() })
+      create.mutate(trimmed, { onSuccess: () => { pop(); release() }, onError: () => release() })
     }
   }
 
