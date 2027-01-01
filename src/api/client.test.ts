@@ -437,3 +437,57 @@ describe('Axios refresh interceptor — real HTTP', () => {
     expect(windowMock.dispatchEvent).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'auth:logout' }))
   })
 })
+
+describe('Axios timeout', () => {
+  it('оба Axios-инстанса имеют timeout 15000', () => {
+    expect(apiClient.defaults.timeout).toBe(15000)
+    expect(authClient.defaults.timeout).toBe(15000)
+  })
+
+  it('запрос с превышенным временем ожидания корректно отклоняется', async () => {
+    transportHandler = async (config) => {
+      const err = new Error('timeout of 15000ms exceeded') as Error & {
+        config: InternalAxiosRequestConfig
+        code: string
+        isAxiosError: boolean
+      }
+      err.config = config
+      err.code = 'ECONNABORTED'
+      err.isAxiosError = true
+      throw err
+    }
+
+    await expect(apiClient.get('/data')).rejects.toMatchObject({
+      code: 'ECONNABORTED',
+    })
+  })
+
+  it('timeout не запускает бесконечный refresh/retry', async () => {
+    let refreshCalls = 0
+
+    transportHandler = async (config) => {
+      if (config.url?.includes('/auth/refresh')) {
+        refreshCalls += 1
+        return makeResponse(
+          { url: '/auth/refresh' } as InternalAxiosRequestConfig,
+          { access_token: 'new', refresh_token: 'new-r' },
+        )
+      }
+      const err = new Error('timeout of 15000ms exceeded') as Error & {
+        config: InternalAxiosRequestConfig
+        code: string
+        isAxiosError: boolean
+      }
+      err.config = config
+      err.code = 'ECONNABORTED'
+      err.isAxiosError = true
+      throw err
+    }
+
+    await expect(apiClient.get('/data')).rejects.toMatchObject({
+      code: 'ECONNABORTED',
+    })
+
+    expect(refreshCalls).toBe(0)
+  })
+})

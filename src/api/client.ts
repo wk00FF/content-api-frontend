@@ -8,6 +8,7 @@ const baseURL = import.meta.env.VITE_API_URL ?? '/api/v1'
 
 export const apiClient: AxiosInstance = axios.create({
   baseURL,
+  timeout: 15000,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -16,6 +17,7 @@ export const apiClient: AxiosInstance = axios.create({
 // Инстанс без интерцепторов для auth-запросов (login, refresh) — защита от рекурсии
 export const authClient: AxiosInstance = axios.create({
   baseURL,
+  timeout: 15000,
   headers: {
     'Content-Type': 'application/json',
   },
