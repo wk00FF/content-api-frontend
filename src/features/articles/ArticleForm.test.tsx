@@ -388,8 +388,26 @@ describe('ArticleForm: обложка в режиме создания', () => {
   })
 
   it('не вызывает uploadCover в режиме создания', async () => {
-    const { unmount } = renderForm()
+    const toastInfoSpy = vi.spyOn(toast, 'info')
+    const createObjectURLSpy = vi.spyOn(URL, 'createObjectURL')
+
+    const { container, unmount } = renderForm()
+
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement
+    const file = new File(['a'], 'cover.png', { type: 'image/png' })
+
+    await act(async () => {
+      setFiles(input, [file])
+      input.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+
+    expect(toastInfoSpy).toHaveBeenCalledWith('Обложку можно добавить после создания статьи')
+    expect(input.value).toBe('')
     expect(mockedUploadCover).not.toHaveBeenCalled()
+    expect(createObjectURLSpy).not.toHaveBeenCalled()
+
+    toastInfoSpy.mockRestore()
+    createObjectURLSpy.mockRestore()
     unmount()
   })
 })
