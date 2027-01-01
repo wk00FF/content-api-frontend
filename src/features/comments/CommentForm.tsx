@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -20,6 +20,7 @@ export function CommentForm({ articleId, parentId, onDone, embedded = false }: C
   const { isAuthenticated } = useAuth()
   const queryClient = useQueryClient()
   const [text, setText] = useState('')
+  const lockRef = useRef(false)
 
   const mutation = useMutation({
     mutationFn: () =>
@@ -27,12 +28,14 @@ export function CommentForm({ articleId, parentId, onDone, embedded = false }: C
         ? replyToComment(parentId, { text })
         : createComment({ text, article_id: articleId }),
     onSuccess: () => {
+      lockRef.current = false
       setText('')
       toast.success('Комментарий добавлен')
       queryClient.invalidateQueries({ queryKey: ['article-comments', articleId] })
       onDone?.()
     },
     onError: (error) => {
+      lockRef.current = false
       toast.error(getApiErrorMessage(error, 'Ошибка отправки комментария'))
     },
   })
@@ -52,7 +55,9 @@ export function CommentForm({ articleId, parentId, onDone, embedded = false }: C
       className={`space-y-3${embedded ? '' : ' rounded-2xl border border-border bg-card p-4'}`}
       onSubmit={(e) => {
         e.preventDefault()
+        if (lockRef.current) return
         if (!text.trim()) return
+        lockRef.current = true
         mutation.mutate()
       }}
     >
