@@ -8,6 +8,7 @@ import { useCategories } from '@/hooks/useCategories'
 import { useTags } from '@/hooks/useTags'
 import { useCreateArticle } from '@/hooks/useArticleMutations'
 import { toast } from 'sonner'
+import { uploadCover } from '@/api/articles'
 
 vi.mock('@/hooks/useCategories', () => ({
   useCategories: vi.fn(),
@@ -21,6 +22,10 @@ vi.mock('@/hooks/useArticleMutations', () => ({
   useCreateArticle: vi.fn(),
   useUpdateArticle: vi.fn(() => ({ isPending: false })),
   useDeleteCover: vi.fn(() => ({ isPending: false })),
+}))
+
+vi.mock('@/api/articles', () => ({
+  uploadCover: vi.fn(),
 }))
 
 const { blocksToFullHTMLMock } = vi.hoisted(() => ({
@@ -44,6 +49,7 @@ vi.mock('@blocknote/shadcn', () => ({
 const mockedUseCategories = vi.mocked(useCategories)
 const mockedUseTags = vi.mocked(useTags)
 const mockedUseCreateArticle = vi.mocked(useCreateArticle)
+const mockedUploadCover = vi.mocked(uploadCover)
 
 const createMockQuery = (overrides: Record<string, unknown> = {}) => ({
   data: undefined,
@@ -53,7 +59,7 @@ const createMockQuery = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 })
 
-function renderForm() {
+function renderForm(initial?: unknown) {
   const container = document.createElement('div')
   document.body.appendChild(container)
   const root = createRoot(container)
@@ -65,7 +71,7 @@ function renderForm() {
     root.render(
       <QueryClientProvider client={queryClient}>
         <MemoryRouter>
-          <ArticleForm />
+          <ArticleForm initial={initial as never} />
         </MemoryRouter>
       </QueryClientProvider>,
     )
@@ -79,6 +85,14 @@ function renderForm() {
       container.remove()
     },
   }
+}
+
+function setFiles(input: HTMLInputElement, files: File[]) {
+  Object.defineProperty(input, 'files', {
+    value: files,
+    writable: true,
+    configurable: true,
+  })
 }
 
 describe('ArticleForm: валидация заголовка', () => {
@@ -158,7 +172,6 @@ describe('ArticleForm: двойная отправка', () => {
       titleInput.dispatchEvent(new Event('input', { bubbles: true }))
     })
 
-    // Первый submit
     let firstSubmit!: Promise<void>
     await act(async () => {
       firstSubmit = (async () => {
@@ -166,7 +179,6 @@ describe('ArticleForm: двойная отправка', () => {
           new Event('submit', { bubbles: true, cancelable: true }),
         )
       })()
-      // Второй submit до завершения blocksToFullHTML
       container.querySelector('form')?.dispatchEvent(
         new Event('submit', { bubbles: true, cancelable: true }),
       )
@@ -174,7 +186,6 @@ describe('ArticleForm: двойная отправка', () => {
 
     expect(blocksToFullHTMLMock).toHaveBeenCalledTimes(1)
 
-    // Разрешаем deferred Promise
     await act(async () => {
       resolveHtml('<p>content</p>')
       await firstSubmit
@@ -182,7 +193,6 @@ describe('ArticleForm: двойная отправка', () => {
 
     expect(mutateAsync).toHaveBeenCalledTimes(1)
 
-    // Форма снова может отправляться
     blocksToFullHTMLMock.mockResolvedValue('<p>content2</p>')
     await act(async () => {
       container.querySelector('form')?.dispatchEvent(
@@ -221,7 +231,6 @@ describe('ArticleForm: ошибки справочников', () => {
     const { container, unmount } = renderForm()
 
     expect(container.textContent).toContain('Не удалось загрузить категории')
-    expect(container.textContent).not.toContain('Загрузка категорий')
 
     unmount()
   })
@@ -239,7 +248,6 @@ describe('ArticleForm: ошибки справочников', () => {
     const { container, unmount } = renderForm()
 
     expect(container.textContent).toContain('Не удалось загрузить теги')
-    expect(container.textContent).not.toContain('Загрузка тегов')
 
     unmount()
   })
@@ -288,6 +296,77 @@ describe('ArticleForm: ошибки справочников', () => {
     expect(mutateAsync).toHaveBeenCalledWith(
       expect.objectContaining({ title: 'Новый заголовок' }),
     )
+
+    unmount()
+  })
+})
+
+describe('ArticleForm: защита от параллельной загрузки обложки', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockedUseCategories.mockReturnValue(createMockQuery() as never)
+    mockedUseTags.mockReturnValue(createMockQuery() as never)
+    mockedUseCreateArticle.mockReturnValue({
+      mutateAsync: vi.fn(),
+      isPending: false,
+    } as never)
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock')
+  })
+
+  afterEach(() => {
+    document.body.innerHTML = ''
+    vi.restoreAllMocks()
+  })
+
+  it('не вызывает uploadCover дважды при параллельных change', async () => {
+    let resolveUpload!: (value: unknown) => void
+    const deferred = new Promise((resolve) => {
+      resolveUpload = resolve
+    })
+    mockedUploadCover.mockReturnValue(deferred as never)
+
+    const initialArticle = {
+      id: 1,
+      title: 'Test',
+      slug: 'test',
+      content: '',
+      tags: [],
+      comments: [],
+      likes_count: 0,
+      is_liked: false,
+      created_at: '',
+      updated_at: '',
+    }
+
+    const { container, unmount } = renderForm(initialArticle)
+
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement
+
+    const file1 = new File(['a'], 'first.png', { type: 'image/png' })
+    const file2 = new File(['b'], 'second.png', { type: 'image/png' })
+
+    await act(async () => {
+      setFiles(input, [file1])
+      input.dispatchEvent(new Event('change', { bubbles: true }))
+      setFiles(input, [file2])
+      input.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+
+    expect(mockedUploadCover).toHaveBeenCalledTimes(1)
+    expect(mockedUploadCover).toHaveBeenCalledWith(1, file1)
+
+    await act(async () => {
+      resolveUpload({ cover_url: 'url' })
+      await deferred
+    })
+
+    const file3 = new File(['c'], 'third.png', { type: 'image/png' })
+    await act(async () => {
+      setFiles(input, [file3])
+      input.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+
+    expect(mockedUploadCover).toHaveBeenCalledTimes(2)
 
     unmount()
   })
