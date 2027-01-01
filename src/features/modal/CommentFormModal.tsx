@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { DialogTitle, DialogDescription, DialogFooter, DialogClose } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { CommentForm } from '@/features/comments/CommentForm'
@@ -19,9 +19,14 @@ export function CommentFormModal({ props }: CommentFormModalProps) {
   const articleId = props?.articleId as number | undefined
   const parentId = props?.parentId as number | undefined
 
+  const poppedRef = useRef(false)
+
   useEffect(() => {
     if (!isValidArticleId(articleId)) {
-      pop()
+      if (!poppedRef.current) {
+        poppedRef.current = true
+        pop()
+      }
     }
   }, [articleId, pop])
 
