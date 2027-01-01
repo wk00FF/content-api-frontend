@@ -371,3 +371,25 @@ describe('ArticleForm: защита от параллельной загрузк
     unmount()
   })
 })
+
+describe('ArticleForm: обложка в режиме создания', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockedUseCategories.mockReturnValue(createMockQuery() as never)
+    mockedUseTags.mockReturnValue(createMockQuery() as never)
+    mockedUseCreateArticle.mockReturnValue({
+      mutateAsync: vi.fn(),
+      isPending: false,
+    } as never)
+  })
+
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  it('не вызывает uploadCover в режиме создания', async () => {
+    const { unmount } = renderForm()
+    expect(mockedUploadCover).not.toHaveBeenCalled()
+    unmount()
+  })
+})

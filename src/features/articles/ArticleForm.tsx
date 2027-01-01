@@ -117,6 +117,7 @@ export function ArticleForm({ initial, onDone }: ArticleFormProps) {
 
     if (!isEdit) {
       toast.info('Обложку можно добавить после создания статьи')
+      if (fileInputRef.current) fileInputRef.current.value = ''
       return
     }
 
