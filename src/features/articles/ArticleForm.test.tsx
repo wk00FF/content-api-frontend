@@ -23,10 +23,14 @@ vi.mock('@/hooks/useArticleMutations', () => ({
   useDeleteCover: vi.fn(() => ({ isPending: false })),
 }))
 
+const { blocksToFullHTMLMock } = vi.hoisted(() => ({
+  blocksToFullHTMLMock: vi.fn(() => Promise.resolve('<p>content</p>')),
+}))
+
 vi.mock('@blocknote/react', () => ({
   useCreateBlockNote: () => ({
     document: [],
-    blocksToFullHTML: vi.fn(() => '<p>content</p>'),
+    blocksToFullHTML: blocksToFullHTMLMock,
     tryParseHTMLToBlocks: vi.fn(),
     replaceBlocks: vi.fn(),
   }),
@@ -112,6 +116,81 @@ describe('ArticleForm: валидация заголовка', () => {
     expect(mutateAsync).not.toHaveBeenCalled()
 
     toastErrorSpy.mockRestore()
+    unmount()
+  })
+})
+
+describe('ArticleForm: двойная отправка', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockedUseCategories.mockReturnValue(createMockQuery() as never)
+    mockedUseTags.mockReturnValue(createMockQuery() as never)
+  })
+
+  afterEach(() => {
+    document.body.innerHTML = ''
+    blocksToFullHTMLMock.mockReset()
+    blocksToFullHTMLMock.mockResolvedValue('<p>content</p>')
+  })
+
+  it('не вызывает blocksToFullHTML и мутацию дважды при двойном submit', async () => {
+    let resolveHtml!: (value: string) => void
+    const deferred = new Promise<string>((resolve) => {
+      resolveHtml = resolve
+    })
+    blocksToFullHTMLMock.mockReturnValue(deferred)
+
+    const mutateAsync = vi.fn().mockResolvedValue({ id: 1 })
+    mockedUseCreateArticle.mockReturnValue({
+      mutateAsync,
+      isPending: false,
+    } as never)
+
+    const { container, unmount } = renderForm()
+
+    const titleInput = container.querySelector('input') as HTMLInputElement
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        'value',
+      )?.set
+      setter?.call(titleInput, 'Новый заголовок')
+      titleInput.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+
+    // Первый submit
+    let firstSubmit!: Promise<void>
+    await act(async () => {
+      firstSubmit = (async () => {
+        container.querySelector('form')?.dispatchEvent(
+          new Event('submit', { bubbles: true, cancelable: true }),
+        )
+      })()
+      // Второй submit до завершения blocksToFullHTML
+      container.querySelector('form')?.dispatchEvent(
+        new Event('submit', { bubbles: true, cancelable: true }),
+      )
+    })
+
+    expect(blocksToFullHTMLMock).toHaveBeenCalledTimes(1)
+
+    // Разрешаем deferred Promise
+    await act(async () => {
+      resolveHtml('<p>content</p>')
+      await firstSubmit
+    })
+
+    expect(mutateAsync).toHaveBeenCalledTimes(1)
+
+    // Форма снова может отправляться
+    blocksToFullHTMLMock.mockResolvedValue('<p>content2</p>')
+    await act(async () => {
+      container.querySelector('form')?.dispatchEvent(
+        new Event('submit', { bubbles: true, cancelable: true }),
+      )
+    })
+    expect(blocksToFullHTMLMock).toHaveBeenCalledTimes(2)
+
     unmount()
   })
 })
