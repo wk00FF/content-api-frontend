@@ -22,7 +22,7 @@ export function Header() {
     <header className="sticky top-0 z-50 border-b border-border bg-background">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
         <div className="flex items-center gap-8">
-          <Link to="/" className="flex items-center gap-2.5 text-lg font-bold">
+          <Link to="/" onClick={() => setMobileOpen(false)} className="flex items-center gap-2.5 text-lg font-bold">
             <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
               <span className="text-sm font-bold">CA</span>
             </span>
@@ -129,6 +129,19 @@ export function Header() {
             >
               Статьи
             </Link>
+            {isAuthenticated && user?.is_superuser && (
+              <Link
+                to="/admin/categories"
+                onClick={() => setMobileOpen(false)}
+                className={`px-3 py-2 rounded-lg text-sm transition-colors ${
+                  location.pathname.startsWith('/admin')
+                    ? 'text-primary font-medium'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                Админка
+              </Link>
+            )}
             {isAuthenticated && (
               <Button
                 size="sm"
